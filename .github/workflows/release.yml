@@ -1,0 +1,82 @@
+name: Release Linux
+
+# Publie le .deb et l'AppImage dans les GitHub Releases.
+# Déclenchement : pousser un tag de version (v3.0.0, v3.0.1, ...) ou lancer le workflow à la main.
+# electron-updater utilise les fichiers latest-linux.yml et *.blockmap ainsi générés :
+# ne pas les supprimer de la release, sinon les mises à jour automatiques échouent.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-linux-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-linux:
+    name: Construire et publier (.deb + AppImage)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier la version du tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          echo "Tag: $TAG / package.json: $PKG"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::Le tag v$TAG ne correspond pas à la version $PKG de package.json."
+            exit 1
+          fi
+
+      - name: Vérification des types
+        run: npx tsc --noEmit
+
+      - name: Tests unitaires
+        run: npm test
+
+      - name: Construire l'interface
+        run: npm run build
+
+      - name: Construire les paquets Linux et publier la release
+        # --publish always crée la release GitHub et y dépose les paquets,
+        # latest-linux.yml et les fichiers .blockmap nécessaires aux mises à jour.
+        run: npx electron-builder --linux deb AppImage --x64 --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Clés YouTube intégrées à l'application. À définir dans
+          # Settings > Secrets and variables > Actions (YOUTUBE_API_KEY_1..3).
+          # Sans secret, l'application est construite sans clé intégrée :
+          # chaque utilisateur devra saisir la sienne dans les Paramètres.
+          VITE_YOUTUBE_API_KEY_1: ${{ secrets.YOUTUBE_API_KEY_1 }}
+          VITE_YOUTUBE_API_KEY_2: ${{ secrets.YOUTUBE_API_KEY_2 }}
+          VITE_YOUTUBE_API_KEY_3: ${{ secrets.YOUTUBE_API_KEY_3 }}
+
+      - name: Conserver les paquets en cas d'échec de publication
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sf-musique-linux-${{ github.ref_name }}
+          path: |
+            dist-app/*.deb
+            dist-app/*.AppImage
+            dist-app/latest-linux.yml
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,23 @@
+SF MUSIQUE 3.0.0 (application Windows)
+
+1) npm install
+   (si npm bloque Electron : node node_modules\electron\install.js)
+2) npm start               -> teste l'application
+3) npm run build:store     -> (cmd administrateur) dist-app\SF Musique 3.0.0.appx
+
+Cles YouTube / Jamendo : chaque utilisateur les saisit dans le guide de bienvenue ou les Parametres.
+Valeurs par defaut (facultatif) : src\config.ts
+
+Dossier store-assets\ : images pour la fiche du Microsoft Store (non incluses dans l'application).
+Lire aussi CORRECTIONS-3.0.md.
+
+
+MISE A JOUR V2 - LECTEUR VIDEO
+1. Fermer SF Musique.
+2. Faire une copie de sauvegarde du dossier actuel.
+3. Extraire cette archive dans le dossier du projet en remplaçant les fichiers.
+4. Conserver le dossier node_modules déjà présent.
+5. Dans le dossier du projet, lancer : npm start
+
+Le retrait d'une vidéo depuis la bibliothèque ne supprime pas le fichier original du disque.
+Si le mini-lecteur est activé, cliquer de nouveau sur l'icône Mini-lecteur pour restaurer la fenêtre normale.

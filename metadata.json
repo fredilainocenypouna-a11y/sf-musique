@@ -1,0 +1,6 @@
+{
+  "name": "SF Musique",
+  "description": "Lecteur audio et vidéo haute fidélité avec streaming YouTube ininterrompu, musique hors-ligne, paroles synchronisées et mode sombre automatique.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

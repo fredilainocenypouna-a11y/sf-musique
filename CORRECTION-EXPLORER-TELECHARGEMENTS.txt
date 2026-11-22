@@ -1,0 +1,14 @@
+SF MUSIQUE 3.0 V8 — CORRECTION EXPLORER / TÉLÉCHARGEMENTS
+
+Cette version reprend l'archive Explorer Downloads précédemment fournie et corrige l'accès direct aux téléchargements depuis les résultats Explorer.
+
+1. Internet Archive : une icône Télécharger est maintenant affichée directement sur les résultats d'archive. Un clic résout la fiche Internet Archive, récupère le premier fichier audio compatible, l'envoie au gestionnaire Electron, puis ouvre le Centre de téléchargement. Le bouton Détails reste disponible pour choisir une autre piste ou consulter les licences et les autres fichiers.
+2. Jamendo : l'icône Télécharger est visible sur les résultats Jamendo. Elle est activée uniquement lorsque l'API Jamendo indique que le téléchargement est autorisé.
+3. YouTube : l'icône est volontairement désactivée et explique que SF Musique ne télécharge pas les flux YouTube et ne contourne pas les restrictions ou DRM.
+4. Les fichiers téléchargés via ces boutons sont gérés par le Centre de téléchargement existant.
+
+IMPORTANT
+- Une recherche d'artiste ne garantit pas que des fichiers libres/téléchargeables existent pour cet artiste.
+- Les résultats YouTube restent lisibles selon les conditions de YouTube, mais ne sont pas téléchargeables via SF Musique.
+- Internet Archive propose parfois plusieurs fichiers dans une fiche : le bouton direct prend le premier fichier audio compatible. Le bouton Détails permet d'accéder aux autres fichiers.
+- Compilation non confirmée dans cet environnement : npm ci a dépassé le délai disponible et vite n'a donc pas pu être lancé. À tester sur Windows avec npm install puis npm start.

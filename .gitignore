@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+dist-app/
+coverage/
+*.AppImage
+*.deb
+*.tsbuildinfo
+.DS_Store
+*.log
+.env*
+!.env.example
