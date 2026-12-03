@@ -36,6 +36,7 @@ import { hasYoutubeKey } from './services/youtubeKeys';
 import { useLang, t } from './i18n';
 import { startPodcastWatcher } from './services/podcastWatcher';
 import { SeasonalExperience } from './components/SeasonalExperience';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const AppContent: React.FC = () => {
   const {
@@ -332,7 +333,8 @@ const AppContent: React.FC = () => {
       <TopBar key={`t-${lang}`} onOpenPalette={() => setShowPalette(true)} />
       <main id="sf-main" key={`m-${lang}`} ref={mainRef} className="flex-1 min-h-0 overflow-y-auto pb-28 focus:outline-none" tabIndex={-1}>
         <div key={activeView} className="sf-page-enter">
-        <Suspense fallback={<div className="p-8 text-sm text-slate-400">{tr("Chargement…")}</div>}>
+        <Suspense fallback={<div className="p-8 text-sm text-slate-400 flex items-center gap-2"><span className="w-4 h-4 border-2 border-sf-accent-2 border-t-transparent rounded-full animate-spin" />{tr("Chargement…")}</div>}>
+          <ErrorBoundary>
           {activeView === 'home' && <HomeView />}
           {activeView === 'search' && <SearchView />}
           {activeView === 'library' && <LibraryView />}
@@ -346,6 +348,7 @@ const AppContent: React.FC = () => {
           {activeView === 'settings' && <SettingsView />}
           {activeView === 'downloads' && <DownloadsView />}
           {activeView === 'remote' && <RemoteView />}
+          </ErrorBoundary>
         </Suspense>
         </div>
       </main>
@@ -355,7 +358,9 @@ const AppContent: React.FC = () => {
       {isLyricsOpen && activeView !== 'lyrics' && (
         <div className="fixed inset-0 top-16 bottom-24 z-40 bg-sf-bg/95 backdrop-blur-xl border-t border-sf-border md:left-[var(--sf-sidebar-w)] animate-in fade-in duration-200 flex flex-col">
           <Suspense fallback={null}>
-            <LyricsView />
+            <ErrorBoundary>
+              <LyricsView />
+            </ErrorBoundary>
           </Suspense>
         </div>
       )}
@@ -364,7 +369,9 @@ const AppContent: React.FC = () => {
       {isNowPlayingOpen && (
         <div className="fixed inset-0 top-16 bottom-24 z-40 md:left-[var(--sf-sidebar-w)] bg-sf-bg animate-in fade-in duration-200">
           <Suspense fallback={null}>
-            <NowPlayingView />
+            <ErrorBoundary>
+              <NowPlayingView />
+            </ErrorBoundary>
           </Suspense>
         </div>
       )}

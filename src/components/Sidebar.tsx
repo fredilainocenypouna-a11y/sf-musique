@@ -78,6 +78,14 @@ export const Sidebar: React.FC = () => {
     return () => window.removeEventListener('sf_toggle_nav', toggle);
   }, []);
   useEffect(() => setDrawer(false), [activeView]);
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawer(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawer]);
 
   const go = (id: ActiveView) => setActiveView(id);
   const compact = wide && collapsed;
