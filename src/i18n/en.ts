@@ -1185,6 +1185,18 @@ export const EN: Record<string, string> = {
   "Afficher la romanisation": "Show romanization",
   "Revenir à la ligne en cours": "Back to the current line",
   "Alignement": "Alignment",
-  "Choisis un titre dans ta bibliothèque pour voir ses paroles.": "Pick a track from your library to see its lyrics."
+  "Choisis un titre dans ta bibliothèque pour voir ses paroles.": "Pick a track from your library to see its lyrics.",
+
+  // Amélioration automatique des pochettes et titres
+  "Télécharger automatiquement les pochettes et corriger les titres (en ligne)": "Automatically download covers and fix titles (online)",
+  "Améliorer la pochette et les infos": "Improve cover and info",
+  "{n} titre(s) amélioré(s).": "{n} track(s) improved.",
+  "Une erreur est survenue.": "An error occurred.",
+  "Aucune correspondance trouvée en ligne.": "No match found online.",
+  "Suggestion : {title} — {artist}{album}": "Suggestion: {title} — {artist}{album}",
+  "Appliquer ces informations et télécharger la pochette ?": "Apply this info and download the cover?",
+  "Informations mises à jour.": "Information updated.",
+  "Télécharger les pochettes et corriger les titres en ligne": "Download covers and fix titles online",
+  "Améliorer tout": "Improve all"
 };
 

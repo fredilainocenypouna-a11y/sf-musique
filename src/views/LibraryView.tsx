@@ -17,6 +17,7 @@ import { LocalCollection } from '../components/LocalCollection';
 import { LibraryScanPanel } from '../components/LibraryScanPanel';
 import { ignoreScannedPath } from '../services/libraryScan';
 import { readTags, isAudioFile, localFileToTrack } from '../services/localLibrary';
+import { autoImproveFile, isAutoMetadataEnabled, lookupTrack, applyMetadata } from '../services/metadataLookup';
 import {
   FolderUp,
   HardDrive,
@@ -28,6 +29,7 @@ import {
   Plus,
   Heart,
   FolderOpen,
+  Sparkles,
 } from 'lucide-react';
 
 export const LibraryView: React.FC = () => {
@@ -88,6 +90,14 @@ export const LibraryView: React.FC = () => {
         }
         const tags = await readTags(file, file.name);
         await saveLocalAudioFile(file, tags);
+        if (isAutoMetadataEnabled()) {
+          try {
+            const stored = (await getAllLocalAudioFiles()).find((f) => f.fileName === file.name && f.size === file.size);
+            if (stored) await autoImproveFile(stored);
+          } catch (e) {
+            console.warn('Auto-amélioration échouée', file.name, e);
+          }
+        }
         known.add(key);
         added++;
       }
@@ -160,6 +170,62 @@ export const LibraryView: React.FC = () => {
     if (gone?.path) ignoreScannedPath(gone.path); // le scan ne le remettra pas
     await deleteLocalAudioFile(id);
     await loadData();
+  };
+
+  const [improvingId, setImprovingId] = useState<number | null>(null);
+  const [improvingAll, setImprovingAll] = useState(false);
+  const handleImproveAll = async () => {
+    setImprovingAll(true);
+    setImportMessage(null);
+    let done = 0;
+    let updated = 0;
+    try {
+      for (const f of localFiles) {
+        if (f.id == null) continue;
+        done++;
+        setProgress({ done, total: localFiles.length, label: f.title });
+        const res = await lookupTrack(f.title, f.artist && f.artist !== 'Fichier local' ? f.artist : undefined);
+        if (res && res.score >= 4) {
+          await applyMetadata(f, res);
+          updated++;
+        }
+      }
+      await loadData();
+      setImportMessage(tr("{n} titre(s) amélioré(s).", { n: updated }));
+    } catch (e) {
+      console.warn('ImproveAll failed', e);
+      setImportMessage(tr("Une erreur est survenue."));
+    } finally {
+      setProgress(null);
+      setImprovingAll(false);
+    }
+  };
+  const handleImprove = async (file: StoredLocalFile) => {
+    if (file.id == null) return;
+    setImprovingId(file.id);
+    try {
+      const res = await lookupTrack(file.title, file.artist && file.artist !== 'Fichier local' ? file.artist : undefined);
+      if (!res) {
+        setImportMessage(tr("Aucune correspondance trouvée en ligne."));
+        return;
+      }
+      const msg = tr("Suggestion : {title} — {artist}{album}", {
+        title: res.title,
+        artist: res.artist,
+        album: res.album ? ` (${res.album})` : '',
+      });
+      // confirmer l'application
+      const ok = window.confirm(msg + '\n\n' + tr("Appliquer ces informations et télécharger la pochette ?"));
+      if (!ok) return;
+      await applyMetadata(file, res);
+      await loadData();
+      setImportMessage(tr("Informations mises à jour."));
+    } catch (e) {
+      console.warn('Improve failed', e);
+      setImportMessage(tr("Une erreur est survenue."));
+    } finally {
+      setImprovingId(null);
+    }
   };
 
   const handleDeleteOffline = async (id: string) => {
@@ -275,6 +341,18 @@ export const LibraryView: React.FC = () => {
                 <FolderOpen className="w-3.5 h-3.5 text-sf-accent-2" />
                 <span>{tr("Importer un dossier")}</span>
               </button>
+
+              {localFiles.length > 0 && (
+                <button
+                  onClick={handleImproveAll}
+                  disabled={isProcessing || improvingAll}
+                  className="px-4 py-2 bg-slate-100 dark:bg-sf-sunken text-slate-700 dark:text-sf-text hover:bg-slate-200 dark:hover:bg-sf-raised border border-transparent dark:border-sf-border rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+                  title={tr("Télécharger les pochettes et corriger les titres en ligne")}
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-sf-accent-2" />
+                  <span>{tr("Améliorer tout")}</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -301,7 +379,7 @@ export const LibraryView: React.FC = () => {
             </div>
           )}
 
-          <LocalCollection files={localFiles} onDelete={handleDeleteLocal} />
+          <LocalCollection files={localFiles} onDelete={handleDeleteLocal} onImprove={handleImprove} />
         </div>
       ) : (
         /* Downloaded Tracks Tab */

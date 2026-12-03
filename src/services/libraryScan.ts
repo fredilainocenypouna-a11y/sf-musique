@@ -5,6 +5,7 @@ import {
   deleteLocalAudioFile,
   type StoredLocalFile,
 } from './db';
+import { autoImproveFile, isAutoMetadataEnabled } from './metadataLookup';
 
 type Bridge = {
   folders: () => Promise<string[]>;
@@ -131,9 +132,18 @@ async function doScan(onProgress?: (done: number, total: number) => void): Promi
           path: f.path,
           mtime: f.mtimeMs,
         };
-        if (old) await updateLocalAudioFile(rec);
+        // Amélioration automatique (pochette + métadonnées) si activée
+        let finalRec = rec;
+        if (isAutoMetadataEnabled()) {
+          try {
+            finalRec = await autoImproveFile(rec);
+          } catch (e) {
+            console.warn('Auto-amélioration échouée', f.path, e);
+          }
+        }
+        if (old) await updateLocalAudioFile(finalRec);
         else {
-          await saveLocalRecord(rec);
+          await saveLocalRecord(finalRec);
           added++;
         }
       } catch (e) {

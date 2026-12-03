@@ -1,6 +1,6 @@
 import { t as tr } from '../i18n';
 import React, { useMemo, useState } from 'react';
-import { Heart, Play, Plus, Trash2, Search, Music2, Disc3, Users, ListMusic, ArrowLeft, Shuffle } from 'lucide-react';
+import { Heart, Play, Plus, Trash2, Search, Music2, Disc3, Users, ListMusic, ArrowLeft, Shuffle, Sparkles } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { StoredLocalFile } from '../services/db';
 import {
@@ -22,11 +22,12 @@ type Mode = 'titres' | 'albums' | 'artistes';
 interface Props {
   files: StoredLocalFile[];
   onDelete: (id: number) => void;
+  onImprove?: (file: StoredLocalFile) => void;
 }
 
 const collator = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
 
-export const LocalCollection: React.FC<Props> = ({ files, onDelete }) => {
+export const LocalCollection: React.FC<Props> = ({ files, onDelete, onImprove }) => {
   const { playTrack, addToQueue, toggleFavorite, isFavorite } = usePlayer();
   const [mode, setMode] = useState<Mode>('titres');
   const [query, setQuery] = useState('');
@@ -115,6 +116,16 @@ export const LocalCollection: React.FC<Props> = ({ files, onDelete }) => {
           >
             <Plus className="w-4 h-4" />
           </button>
+          {onImprove && (
+            <button
+              onClick={() => onImprove(file)}
+              className="p-2 text-slate-400 hover:text-sf-accent dark:hover:text-sf-accent-2 rounded-lg transition-colors cursor-pointer"
+              title={tr("Améliorer la pochette et les infos")}
+              aria-label={tr("Améliorer la pochette et les infos")}
+            >
+              <Sparkles className="w-4 h-4" />
+            </button>
+          )}
           <button
             onClick={() => file.id != null && onDelete(file.id)}
             className="p-2 text-slate-400 hover:text-rose-500 rounded-lg transition-colors cursor-pointer"

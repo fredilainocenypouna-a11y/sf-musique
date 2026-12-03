@@ -11,6 +11,10 @@ import {
   isAutoScanEnabled,
   setAutoScanEnabled,
 } from '../services/libraryScan';
+import {
+  isAutoMetadataEnabled,
+  setAutoMetadataEnabled,
+} from '../services/metadataLookup';
 
 export const LibraryScanPanel: React.FC = () => {
   const [folders, setFolders] = useState<string[]>([]);
@@ -18,6 +22,7 @@ export const LibraryScanPanel: React.FC = () => {
   const [progress, setProgress] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [auto, setAuto] = useState(isAutoScanEnabled());
+  const [autoMeta, setAutoMeta] = useState(isAutoMetadataEnabled());
 
   useEffect(() => {
     if (canScan()) getScanFolders().then(setFolders);
@@ -101,6 +106,18 @@ export const LibraryScanPanel: React.FC = () => {
           }}
         />
         {tr("Scanner automatiquement au démarrage et quand je reviens dans l'application")}
+      </label>
+
+      <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={autoMeta}
+          onChange={(e) => {
+            setAutoMeta(e.target.checked);
+            setAutoMetadataEnabled(e.target.checked);
+          }}
+        />
+        {tr("Télécharger automatiquement les pochettes et corriger les titres (en ligne)")}
       </label>
 
       {progress && <p className="text-xs text-sf-accent-2" role="status">{progress}</p>}
