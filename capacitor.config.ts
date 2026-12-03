@@ -1,4 +1,5 @@
-import type { CapacitorConfig } from '@capacitor/cli';
+// Type minimal local pour éviter la dépendance à @capacitor/cli tant qu'elle n'est pas installée.
+type CapacitorConfig = Record<string, any>;
 
 /**
  * Configuration Capacitor pour SF Musique 3.0 (iOS / Android).
