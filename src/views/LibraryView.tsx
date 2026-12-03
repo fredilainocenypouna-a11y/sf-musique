@@ -14,6 +14,7 @@ import {
 } from '../services/db';
 import { formatTime } from '../utils/lyrics';
 import { LocalCollection } from '../components/LocalCollection';
+import { EditMetadataModal } from '../components/EditMetadataModal';
 import { LibraryScanPanel } from '../components/LibraryScanPanel';
 import { ignoreScannedPath } from '../services/libraryScan';
 import { readTags, isAudioFile, localFileToTrack } from '../services/localLibrary';
@@ -174,6 +175,7 @@ export const LibraryView: React.FC = () => {
 
   const [improvingId, setImprovingId] = useState<number | null>(null);
   const [improvingAll, setImprovingAll] = useState(false);
+  const [editingFile, setEditingFile] = useState<StoredLocalFile | null>(null);
   const handleImproveAll = async () => {
     setImprovingAll(true);
     setImportMessage(null);
@@ -379,7 +381,7 @@ export const LibraryView: React.FC = () => {
             </div>
           )}
 
-          <LocalCollection files={localFiles} onDelete={handleDeleteLocal} onImprove={handleImprove} />
+          <LocalCollection files={localFiles} onDelete={handleDeleteLocal} onImprove={handleImprove} onEdit={setEditingFile} />
         </div>
       ) : (
         /* Downloaded Tracks Tab */
@@ -456,6 +458,16 @@ export const LibraryView: React.FC = () => {
             </div>
           )}
         </div>
+      )}
+      {editingFile && (
+        <EditMetadataModal
+          file={editingFile}
+          onClose={() => setEditingFile(null)}
+          onSaved={() => {
+            void loadData();
+            setImportMessage(tr("Informations mises à jour."));
+          }}
+        />
       )}
     </div>
   );

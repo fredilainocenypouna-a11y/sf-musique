@@ -1197,6 +1197,18 @@ export const EN: Record<string, string> = {
   "Appliquer ces informations et télécharger la pochette ?": "Apply this info and download the cover?",
   "Informations mises à jour.": "Information updated.",
   "Télécharger les pochettes et corriger les titres en ligne": "Download covers and fix titles online",
-  "Améliorer tout": "Improve all"
+  "Améliorer tout": "Improve all",
+
+  // Édition manuelle des métadonnées
+  "Modifier les informations": "Edit information",
+  "Corrige le titre, l'artiste, l'album et l'année.": "Correct the title, artist, album and year.",
+  "Titre": "Title",
+  "Artiste": "Artist",
+  "Album": "Album",
+  "Titre du morceau": "Track title",
+  "Nom de l'artiste": "Artist name",
+  "Nom de l'album": "Album name",
+  "Genre musical": "Music genre",
+  "Enregistrement…": "Saving…"
 };
 
