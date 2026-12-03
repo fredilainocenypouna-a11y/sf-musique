@@ -64,6 +64,78 @@
         "releaseType": "release"
       }
     ],
+    "fileAssociations": [
+      {
+        "ext": "mp3",
+        "name": "SF Musique Audio",
+        "description": "Fichier audio",
+        "role": "Editor",
+        "mimeType": "audio/*"
+      },
+      {
+        "ext": "wav",
+        "name": "SF Musique Audio",
+        "description": "Fichier audio",
+        "role": "Editor",
+        "mimeType": "audio/*"
+      },
+      {
+        "ext": "flac",
+        "name": "SF Musique Audio",
+        "description": "Fichier audio",
+        "role": "Editor",
+        "mimeType": "audio/*"
+      },
+      {
+        "ext": "ogg",
+        "name": "SF Musique Audio",
+        "description": "Fichier audio",
+        "role": "Editor",
+        "mimeType": "audio/*"
+      },
+      {
+        "ext": "oga",
+        "name": "SF Musique Audio",
+        "description": "Fichier audio",
+        "role": "Editor",
+        "mimeType": "audio/*"
+      },
+      {
+        "ext": "opus",
+        "name": "SF Musique Audio",
+        "description": "Fichier audio",
+        "role": "Editor",
+        "mimeType": "audio/*"
+      },
+      {
+        "ext": "m4a",
+        "name": "SF Musique Audio",
+        "description": "Fichier audio",
+        "role": "Editor",
+        "mimeType": "audio/*"
+      },
+      {
+        "ext": "aac",
+        "name": "SF Musique Audio",
+        "description": "Fichier audio",
+        "role": "Editor",
+        "mimeType": "audio/*"
+      },
+      {
+        "ext": "wma",
+        "name": "SF Musique Audio",
+        "description": "Fichier audio",
+        "role": "Editor",
+        "mimeType": "audio/*"
+      },
+      {
+        "ext": "weba",
+        "name": "SF Musique Audio",
+        "description": "Fichier audio",
+        "role": "Editor",
+        "mimeType": "audio/*"
+      }
+    ],
     "files": [
       "main.cjs",
       "preload.cjs",

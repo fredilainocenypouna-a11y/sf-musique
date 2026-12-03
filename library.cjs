@@ -12,6 +12,8 @@ const WIN = process.platform === "win32";
 const norm = (p) => (WIN ? path.resolve(p).toLowerCase() : path.resolve(p));
 
 let folders = [];
+// Fichiers ouverts directement (double-clic dans l'explorateur) : autorisés même hors des dossiers scannés
+const openedFiles = new Set();
 const cfgPath = () => path.join(app.getPath("userData"), "library.json");
 function load() {
   try {
@@ -22,7 +24,12 @@ function load() {
 function save() { try { fs.writeFileSync(cfgPath(), JSON.stringify({ folders })); } catch {} }
 
 const inside = (p, root) => { const n = norm(p), r = norm(root); return n === r || n.startsWith(r + path.sep); };
-const isAllowed = (p) => typeof p === "string" && AUDIO_RE.test(p) && folders.some((f) => inside(p, f));
+const isAllowed = (p) => typeof p === "string" && AUDIO_RE.test(p) && (openedFiles.has(norm(p)) || folders.some((f) => inside(p, f)));
+function openFile(p) {
+  if (typeof p !== "string" || !AUDIO_RE.test(p)) return false;
+  try { openedFiles.add(norm(p)); } catch {}
+  return true;
+}
 
 function addFolder(dir) {
   if (typeof dir !== "string" || !dir) return;
@@ -126,6 +133,7 @@ function register(getWin) {
   // Dossiers introuvables (disque externe débranché, etc.) : leurs titres ne doivent pas être retirés
   ipcMain.handle("lib:missing", () => folders.filter((f) => !fs.existsSync(f)));
   ipcMain.handle("lib:tags", (e, p) => readTags(p));
+  ipcMain.handle("lib:open", (e, p) => openFile(p));
 }
 
-module.exports = { register, serve, scan, readTags, isAllowed, _setFolders: (f) => { folders = f; } };
+module.exports = { register, serve, scan, readTags, isAllowed, openFile, _setFolders: (f) => { folders = f; } };

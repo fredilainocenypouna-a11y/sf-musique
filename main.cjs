@@ -15,6 +15,19 @@ try { ({ autoUpdater } = require("electron-updater")); } catch (e) { autoUpdater
 const RELEASES_URL = "https://github.com/fredilainocenypouna-a11y/sf-musique/releases/latest";
 
 let tray, win;
+const AUDIO_RE = /\.(mp3|wav|flac|ogg|oga|opus|m4a|aac|wma|weba)$/i;
+const pendingOpenFiles = [];
+function collectAudioFiles(argv) {
+  const out = [];
+  for (const a of (argv || [])) {
+    if (typeof a === "string" && !a.startsWith("-") && AUDIO_RE.test(a)) out.push(a);
+  }
+  return out;
+}
+function sendOpenFile(p) {
+  if (!win || win.isDestroyed()) { pendingOpenFiles.push(p); return; }
+  win.webContents.send("file:open", p);
+}
 // Ne pas désactiver globalement l’accélération matérielle : cela peut rendre certains
 // décodeurs vidéo indisponibles sur Windows. Les problèmes d’affichage doivent être
 // traités au niveau du lecteur, sans désactiver le pipeline média de Chromium.
@@ -210,8 +223,26 @@ async function createWindow() {
 const lock = app.requestSingleInstanceLock();
 if (!lock) app.quit();
 else {
-  app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-  app.whenReady().then(createWindow);
+  app.on("second-instance", (e, argv) => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+      collectAudioFiles(argv).forEach(sendOpenFile);
+    }
+  });
+  app.on("open-file", (e, p) => { e.preventDefault(); sendOpenFile(p); });
+app.whenReady().then(async () => {
+  await createWindow();
+  // Fichiers passés en argument au démarrage (Windows/Linux) ou en attente (macOS)
+  collectAudioFiles(process.argv).forEach(sendOpenFile);
+  while (pendingOpenFiles.length) sendOpenFile(pendingOpenFiles.shift());
+  // Vider la file quand le renderer est prêt
+  if (win && !win.isDestroyed()) {
+    win.webContents.on("did-finish-load", () => {
+      while (pendingOpenFiles.length) sendOpenFile(pendingOpenFiles.shift());
+    });
+  }
+});
   app.on("window-all-closed", () => app.quit());
   app.on("will-quit", () => { globalShortcut.unregisterAll(); videolib.shutdown(); });
 }

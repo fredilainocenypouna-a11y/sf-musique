@@ -7,7 +7,8 @@ contextBridge.exposeInMainWorld("sf", {
     remove: (p) => ipcRenderer.invoke("lib:remove", p),
     scan: () => ipcRenderer.invoke("lib:scan"),
     missing: () => ipcRenderer.invoke("lib:missing"),
-    tags: (p) => ipcRenderer.invoke("lib:tags", p)
+    tags: (p) => ipcRenderer.invoke("lib:tags", p),
+    open: (p) => ipcRenderer.invoke("lib:open", p)
   },
   vlib: {
     state: () => ipcRenderer.invoke("vlib:state"),
@@ -55,5 +56,10 @@ contextBridge.exposeInMainWorld("sf", {
     const h = (e, c) => f(c);
     ipcRenderer.on("cmd", h);
     return () => ipcRenderer.removeListener("cmd", h);
+  },
+  onOpenFile: (f) => {
+    const h = (e, p) => f(p);
+    ipcRenderer.on("file:open", h);
+    return () => ipcRenderer.removeListener("file:open", h);
   }
 });

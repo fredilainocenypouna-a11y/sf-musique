@@ -2,6 +2,8 @@ import { t as tr } from './i18n';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { canScan, scanLibrary, isAutoScanEnabled } from './services/libraryScan';
 import { PlayerProvider, usePlayer } from './context/PlayerContext';
+import { Track } from './types';
+import { streamUrlFor } from './services/libraryScan';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { PlayerBar } from './components/PlayerBar';
@@ -42,9 +44,39 @@ const AppContent: React.FC = () => {
   const {
     activeView, isLyricsOpen, setIsLyricsOpen, isNowPlayingOpen, setIsNowPlayingOpen,
     togglePlay, nextTrack, prevTrack, seek, volume, setVolume, toggleMute, toggleShuffle, cycleRepeat, setActiveView, settings,
-    currentTrack, isPlaying, isMuted,
+    currentTrack, isPlaying, isMuted, playTrack,
   } = usePlayer();
   const lang = useLang();
+
+  // Ouverture directe d'un fichier audio (double-clic dans l'explorateur) : on le lit dans SF Musique
+  useEffect(() => {
+    const sf = (window as any).sf;
+    if (!sf?.onOpenFile) return;
+    const off = sf.onOpenFile(async (filePath: string) => {
+      try {
+        await sf.lib.open(filePath);
+        const tags = (await sf.lib.tags(filePath)) || {};
+        const base = String(filePath).split(/[\\/]/).pop() || filePath;
+        const name = base.replace(/\.[^/.]+$/, '').replace(/_/g, ' ').trim();
+        const track: Track = {
+          id: 'loc_' + filePath,
+          title: (tags.title && String(tags.title).trim()) || name,
+          artist: (tags.artist && String(tags.artist).trim()) || 'Fichier local',
+          album: tags.album || undefined,
+          duration: typeof tags.duration === 'number' ? tags.duration : 0,
+          source: 'local',
+          audioUrl: streamUrlFor(filePath),
+          genre: tags.genre,
+          year: tags.year,
+        };
+        playTrack(track, [track], 0);
+        setActiveView('home');
+      } catch (e) {
+        console.warn('Ouverture de fichier audio impossible :', e);
+      }
+    });
+    return () => { try { off?.(); } catch {} };
+  }, [playTrack, setActiveView]);
   useEffect(() => { const off = (window as any).sf?.downloads?.onUpdate?.((item: any) => window.dispatchEvent(new CustomEvent('sf_download_update', { detail: item }))); return () => off?.(); }, []);
 
   // Veille des nouveaux épisodes de podcasts (tant que l'application est ouverte)
