@@ -12,7 +12,10 @@
     "build:linux:deb": "npm run build && electron-builder --linux deb --x64",
     "build:linux:appimage": "npm run build && electron-builder --linux AppImage --x64",
     "release:linux": "npm run build && electron-builder --linux deb AppImage --x64 --publish always",
-    "test": "tsx --test \"src/**/*.test.ts\""
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "cap:sync": "npm run build && npx cap sync",
+    "cap:ios": "npm run build && npx cap sync ios && npx cap open ios",
+    "cap:android": "npm run build && npx cap sync android && npx cap open android"
   },
   "dependencies": {
     "@ffmpeg-installer/ffmpeg": "^1.1.0",

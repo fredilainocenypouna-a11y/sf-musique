@@ -85,8 +85,12 @@ export const NowPlayingView: React.FC = () => {
   const favorited = isFavorite(currentTrack);
   const upNext = queue.slice(queueIndex + 1, queueIndex + 6);
   const hasLyrics = lyrics.length > 0;
-  const lineStart = Math.max(0, activeIndex);
-  const visibleLines = hasLyrics ? lyrics.slice(lineStart, lineStart + 4) : [];
+  // Fenêtre de paroles autour de la ligne en cours, dans le style de la vue Paroles
+  const windowSize = 5;
+  const windowStart = hasLyrics
+    ? Math.max(0, Math.min(lyrics.length - windowSize, activeIndex >= 0 ? activeIndex - 1 : 0))
+    : 0;
+  const visibleLines = hasLyrics ? lyrics.slice(windowStart, windowStart + windowSize) : [];
 
   return (
     <div className="relative h-full overflow-hidden">
@@ -190,19 +194,28 @@ export const NowPlayingView: React.FC = () => {
             <section>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">{tr("Paroles")}</h3>
               {hasLyrics ? (
-                <div className="space-y-2">
-                  {visibleLines.map((line, i) => (
-                    <p
-                      key={`${lineStart}-${i}`}
-                      className={`transition-all duration-300 ${
-                        i === 0 && activeIndex >= 0
-                          ? 'text-2xl font-bold text-white'
-                          : 'text-lg text-slate-400'
-                      }`}
-                    >
-                      {line.text || '♪'}
-                    </p>
-                  ))}
+                <div className="space-y-1.5" style={{ maskImage: 'linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%)' }}>
+                  {visibleLines.map((line, i) => {
+                    const globalIndex = windowStart + i;
+                    const refIndex = activeIndex >= 0 ? activeIndex : 0;
+                    const isActive = globalIndex === refIndex;
+                    const isPast = globalIndex < refIndex;
+                    const distance = Math.abs(globalIndex - refIndex);
+                    const opacity = isActive ? 1 : isPast ? 0.5 : Math.max(0.2, 0.55 - distance * 0.08);
+                    return (
+                      <p
+                        key={`${globalIndex}-${line.text}`}
+                        style={{ opacity }}
+                        className={`transition-all duration-300 leading-tight ${
+                          isActive
+                            ? 'text-2xl font-extrabold text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]'
+                            : 'text-lg font-semibold text-white/90'
+                        }`}
+                      >
+                        {line.text || '♪'}
+                      </p>
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="text-sm text-slate-400">

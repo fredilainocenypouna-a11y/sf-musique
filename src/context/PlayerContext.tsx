@@ -106,18 +106,29 @@ const DEFAULT_SUBTITLES: SubtitleSettings = {
   autoScroll: true,
 };
 
-const withDefaults = (s: AppSettings): AppSettings => ({
-  ...s,
-  youtubeApiKey: s.youtubeApiKey || DEFAULT_KEYS.youtube,
-  jamendoClientId: s.jamendoClientId || DEFAULT_KEYS.jamendo,
-});
+const withDefaults = (s: AppSettings): AppSettings => {
+  // Migration one-shot : le basculement automatique remplaçait le morceau écouté par une
+  // « version alternative » différente, ce qui empêchait d'écouter le son demandé.
+  // On le désactive pour les configurations existantes (settingsVersion < 1).
+  const migratedAutoFallback = (s.settingsVersion ?? 0) < 1 ? false : s.autoFallbackOnError;
+  return {
+    ...s,
+    youtubeApiKey: s.youtubeApiKey || DEFAULT_KEYS.youtube,
+    jamendoClientId: s.jamendoClientId || DEFAULT_KEYS.jamendo,
+    // les réglages enregistrés par une ancienne version n'ont pas les nouveaux champs des sous-titres
+    subtitles: { ...DEFAULT_SUBTITLES, ...(s.subtitles || {}) },
+    autoFallbackOnError: migratedAutoFallback,
+    settingsVersion: Math.max(s.settingsVersion ?? 0, 1),
+  };
+};
 
 const DEFAULT_SETTINGS: AppSettings = {
   themeMode: 'auto',
   youtubeApiKey: '',
   jamendoClientId: '',
-  autoFallbackOnError: true,
+  autoFallbackOnError: false,
   subtitles: DEFAULT_SUBTITLES,
+  settingsVersion: 1,
   audioQuality: 'high',
 };
 

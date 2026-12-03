@@ -1169,6 +1169,18 @@ export const EN: Record<string, string> = {
   "Téléchargement de la mise à jour : {percent} %": "Downloading the update: {percent} %",
   "Mise à jour {version} prête : redémarre pour l'installer.": "Update {version} is ready: restart to install it.",
   "Tu utilises déjà la dernière version.": "You are already on the latest version.",
-  "Échec de la mise à jour : {message}": "Update failed: {message}"
+  "Échec de la mise à jour : {message}": "Update failed: {message}",
+
+  // Vue Paroles
+  "Paroles enregistrées": "Lyrics saved",
+  "Aperçu": "Preview",
+  "Introduire les paroles": "Add lyrics",
+  "Enregistrer les paroles": "Save lyrics",
+  "Colle les paroles au format LRC : un horodatage [mm:ss.xx] devant chaque ligne.": "Paste lyrics in LRC format: a [mm:ss.xx] timestamp before each line.",
+  "Afficher la traduction": "Show translation",
+  "Afficher la romanisation": "Show romanization",
+  "Revenir à la ligne en cours": "Back to the current line",
+  "Alignement": "Alignment",
+  "Choisis un titre dans ta bibliothèque pour voir ses paroles.": "Pick a track from your library to see its lyrics."
 };
 

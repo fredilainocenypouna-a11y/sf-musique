@@ -21,7 +21,6 @@ const RemoteView = lazy(() => import('./views/RemoteView').then((m) => ({ defaul
 const NowPlayingView = lazy(() => import('./components/NowPlayingView').then((m) => ({ default: m.NowPlayingView })));
 const SettingsView = lazy(() => import('./views/SettingsView').then((m) => ({ default: m.SettingsView })));
 const DownloadsView = lazy(() => import('./views/DownloadsView').then((m) => ({ default: m.DownloadsView })));
-import { X } from 'lucide-react';
 import { QuickSearch } from './components/QuickSearch';
 import { ShortcutsHelp } from './components/ShortcutsHelp';
 import { EqualizerModal } from './components/EqualizerButton';
@@ -355,16 +354,6 @@ const AppContent: React.FC = () => {
       {/* Sliding / Full Lyrics Overlay Modal when triggered from bottom bar outside the lyrics view */}
       {isLyricsOpen && activeView !== 'lyrics' && (
         <div className="fixed inset-0 top-16 bottom-24 z-40 bg-sf-bg/95 backdrop-blur-xl border-t border-sf-border md:left-[var(--sf-sidebar-w)] animate-in fade-in duration-200 flex flex-col">
-          <div className="absolute top-4 right-4 z-50">
-            <button
-              onClick={() => setIsLyricsOpen(false)}
-              className="p-2 text-slate-400 hover:text-white rounded-xl bg-white/10 hover:bg-sf-accent/20 border border-transparent hover:border-sf-accent-2/40 transition-colors"
-              title={tr("Fermer l'affichage des paroles")}
-              aria-label={tr("Fermer les paroles")}
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
           <Suspense fallback={null}>
             <LyricsView />
           </Suspense>

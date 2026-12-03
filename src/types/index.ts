@@ -78,6 +78,7 @@ export interface AppSettings {
   autoBackupEnabled?: boolean;
   autoBackupIntervalHours?: number;
   salonMode?: boolean;
+  settingsVersion?: number; // migration interne
 }
 
 export type ActiveView = 'home' | 'search' | 'library' | 'videos' | 'playlists' | 'radio' | 'tv' | 'podcasts' | 'stats' | 'lyrics' | 'settings' | 'remote' | 'downloads';

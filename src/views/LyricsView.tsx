@@ -4,31 +4,101 @@ import { usePlayer } from '../context/PlayerContext';
 import { getActiveLyricIndex, parseLRC, formatToLRC, formatTime } from '../utils/lyrics';
 import { saveCustomLyrics } from '../services/db';
 import { fetchOnlineLyrics } from '../services/lyricsOnline';
+import { MediaImage } from '../components/MediaImage';
 import {
-  Sliders,
-  Type,
-  AlignLeft,
   AlignCenter,
-  Edit3,
+  AlignLeft,
+  ArrowDown,
   Check,
+  Edit3,
+  Pause,
+  Play,
   RotateCcw,
-  Clock,
+  SlidersHorizontal,
   Sparkles,
-  Info,
-  Layers,
-  ChevronDown,
-  Volume2,
+  Subtitles,
+  X,
 } from 'lucide-react';
 
+type OnlineState = 'idle' | 'loading' | 'notfound';
+
+const SOURCE_NAMES: Record<string, string> = {
+  youtube: 'YouTube',
+  jamendo: 'Jamendo',
+  local: 'Local',
+  radio: 'Radio',
+  podcast: 'Podcast',
+  archive: 'Internet Archive',
+  ccmixter: 'ccMixter',
+  wikimedia: 'Wikimedia',
+};
+
+const FONT_CLASSES: Record<string, string> = {
+  sans: 'font-sans',
+  serif: 'font-serif',
+  mono: 'font-mono',
+};
+
+/** Même taille pour toutes les lignes (comme un lecteur de paroles), la ligne active se distingue par sa graisse et sa luminosité. */
+const SIZE_CLASSES: Record<string, string> = {
+  sm: 'text-lg lg:text-xl',
+  base: 'text-xl lg:text-2xl',
+  lg: 'text-[22px] lg:text-[28px]',
+  xl: 'text-[26px] lg:text-[34px]',
+  '2xl': 'text-[30px] lg:text-[40px]',
+};
+
+const Toggle: React.FC<{ label: string; checked: boolean; onChange: (v: boolean) => void }> = ({
+  label,
+  checked,
+  onChange,
+}) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    onClick={() => onChange(!checked)}
+    className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-lg px-1 py-1.5 text-left"
+  >
+    <span className="text-[13px] text-white/70">{label}</span>
+    <span
+      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200 ${
+        checked ? 'bg-sf-accent' : 'bg-white/15'
+      }`}
+    >
+      <span
+        className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-[left] duration-200 ${
+          checked ? 'left-[18px]' : 'left-0.5'
+        }`}
+      />
+    </span>
+  </button>
+);
+
 export const LyricsView: React.FC = () => {
-  const { currentTrack, seek, settings, updateSettings } = usePlayer();
+  const {
+    currentTrack,
+    seek,
+    settings,
+    updateSettings,
+    isPlaying,
+    togglePlay,
+    isLyricsOpen,
+    setIsLyricsOpen,
+    activeView,
+    setActiveView,
+  } = usePlayer();
+
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [editorText, setEditorText] = useState<string>('');
   const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
-  const [infoOpen, setInfoOpen] = useState<boolean>(false);
-  const [onlineState, setOnlineState] = useState<'idle' | 'loading' | 'notfound'>('idle');
+  const [onlineState, setOnlineState] = useState<OnlineState>('idle');
+  const [isFollowing, setIsFollowing] = useState<boolean>(true);
   const [, forceRender] = useState(0);
+
+  const isOverlay = isLyricsOpen && activeView !== 'lyrics';
+  const noTrack = !currentTrack;
 
   // Recherche automatique des paroles en ligne quand le morceau n'en a pas
   useEffect(() => {
@@ -62,10 +132,10 @@ export const LyricsView: React.FC = () => {
     };
   }, [currentTrack?.id, settings.onlineLyrics]);
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const activeLineRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const activeLineRef = useRef<HTMLButtonElement>(null);
 
-  // Update editor text when track changes or edit starts
+  // Met à jour le texte de l'éditeur quand le morceau change ou quand l'édition s'ouvre
   useEffect(() => {
     if (currentTrack) {
       setEditorText(currentTrack.rawLyrics || (currentTrack.lyrics ? formatToLRC(currentTrack.lyrics) : ''));
@@ -99,15 +169,39 @@ export const LyricsView: React.FC = () => {
     setActiveIndex(getActiveLyricIndex(lyricsRef.current, lastTimeRef.current, offsetRef.current));
   }, [currentTrack?.id, currentTrack?.lyrics, subtitleConfig.syncOffset]);
 
-  // Auto-scroll to active lyric line
+  // Avant le premier horodatage, la première ligne est présentée comme la ligne courante.
+  const displayIndex = activeIndex >= 0 ? activeIndex : lyrics.length > 0 ? 0 : -1;
+
+  // Recentre la ligne active dans la colonne de paroles (sans faire défiler la page)
   useEffect(() => {
-    if (subtitleConfig.autoScroll && activeLineRef.current && containerRef.current && !isEditing) {
-      activeLineRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
-    }
-  }, [activeIndex, subtitleConfig.autoScroll, isEditing]);
+    if (!subtitleConfig.autoScroll || !isFollowing || isEditing) return;
+    const container = scrollRef.current;
+    const line = activeLineRef.current;
+    if (!container || !line) return;
+    const target = line.offsetTop - container.clientHeight * 0.42 + line.offsetHeight / 2;
+    container.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+  }, [displayIndex, subtitleConfig.autoScroll, isFollowing, isEditing, currentTrack?.id, lyrics.length]);
+
+  // Nouveau titre : on suit de nouveau la lecture et on ferme l'éditeur
+  useEffect(() => {
+    setIsFollowing(true);
+    setShowSettings(false);
+    setIsEditing(false);
+  }, [currentTrack?.id]);
+
+  // Échap ferme les réglages, puis la vue en superposition
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showSettings) {
+        setShowSettings(false);
+        return;
+      }
+      if (isOverlay) setIsLyricsOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showSettings, isOverlay, setIsLyricsOpen]);
 
   const handleSaveLyrics = async () => {
     if (!currentTrack) return;
@@ -129,346 +223,522 @@ export const LyricsView: React.FC = () => {
     });
   };
 
-  // Font family styles
-  const fontClass =
-    subtitleConfig.fontFamily === 'serif'
-      ? 'font-serif'
-      : subtitleConfig.fontFamily === 'mono'
-      ? 'font-mono'
-      : 'font-sans';
+  const fontClass = FONT_CLASSES[subtitleConfig.fontFamily] || 'font-sans';
+  const sizeClass = SIZE_CLASSES[subtitleConfig.fontSize] || SIZE_CLASSES.lg;
+  const alignClass = subtitleConfig.textAlign === 'center' ? 'text-center' : 'text-left';
 
-  // Font size styles
-  const sizeClasses: Record<string, string> = {
-    sm: 'text-base md:text-lg',
-    base: 'text-lg md:text-xl',
-    lg: 'text-xl md:text-2xl',
-    xl: 'text-2xl md:text-3xl',
-    '2xl': 'text-3xl md:text-4xl',
-  };
+  const actionButton =
+    'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 text-xs font-semibold text-white/80 backdrop-blur transition-colors hover:bg-white/[0.12] hover:text-white';
+  const iconButton =
+    'inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/70 backdrop-blur transition-colors hover:bg-white/[0.12] hover:text-white';
+  const segActive = 'bg-white text-slate-900 shadow-sm';
+  const segIdle = 'text-white/55 hover:bg-white/[0.06] hover:text-white';
 
   return (
-    <div className="relative h-[calc(100vh-4rem-5rem)] flex flex-col overflow-hidden bg-sf-bg text-white select-none">
-      {/* Blurred Album Art Atmosphere in Background with deep navy vignette */}
+    <div
+      className={`relative flex select-none flex-col overflow-hidden bg-sf-bg text-white ${
+        isOverlay ? 'h-full' : 'h-[calc(100vh-11rem)]'
+      }`}
+    >
+      {/* Fond : la pochette floutée donne l'atmosphère du morceau */}
       {currentTrack?.thumbnail && (
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-20 filter blur-3xl scale-110 pointer-events-none transition-all duration-700 mix-blend-screen"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 scale-125 bg-cover bg-center opacity-40 blur-3xl saturate-150"
           style={{ backgroundImage: `url(${currentTrack.thumbnail})` }}
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-sf-bg/60 via-sf-sunken/80 to-sf-bg pointer-events-none" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-sf-bg/55 via-sf-bg/80 to-sf-bg"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-sf-accent/10 blur-3xl"
+      />
 
-      {/* Top Toolbar */}
-      <div className="relative z-10 px-6 py-4 flex items-center justify-between border-b border-sf-border bg-sf-sunken/80 backdrop-blur-md">
-        <div className="flex items-center gap-3">
-          <div className="min-w-0">
-            <h2 className="text-base font-bold truncate text-sf-text">
-              {currentTrack?.title || tr("Aucun morceau")}
-            </h2>
-            <p className="text-xs text-slate-400 truncate">
-              {currentTrack?.artist || tr("Sélectionnez un titre")}
-            </p>
-          </div>
-          {currentTrack && (
-            <button
-              onClick={() => setInfoOpen(!infoOpen)}
-              className="p-1.5 text-slate-400 hover:text-sf-accent-2 rounded-lg transition-colors cursor-pointer"
-              title={tr("Informations sur le titre")}
-              aria-label={tr("Informations sur le titre")}
-            >
-              <Info className="w-4 h-4" />
-            </button>
-          )}
+      {/* Barre du haut : identité de la page et actions */}
+      <header className="relative z-20 flex h-16 shrink-0 items-center gap-3 border-b border-white/[0.06] bg-sf-bg/30 px-4 backdrop-blur-sm md:px-8">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sf-accent to-sf-violet text-white shadow-[0_8px_24px_-8px_rgba(47,107,255,0.8)]">
+          <Subtitles className="h-[18px] w-[18px]" />
+        </div>
+        <div className="min-w-0">
+          <h1 className="truncate text-sm font-bold leading-tight text-white">
+            {currentTrack?.title || tr('Paroles')}
+          </h1>
+          <p className="truncate text-[11px] text-white/45">
+            {currentTrack?.artist || tr('Sélectionnez un titre')}
+          </p>
         </div>
 
-        {/* Customization & Editor Actions */}
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <span className="sr-only" role="status" aria-live="polite">
+            {saveSuccess ? tr('Paroles enregistrées') : ''}
+          </span>
           {saveSuccess && (
-            <span className="text-xs text-sf-accent-2 flex items-center gap-1 font-medium">
-              <Check className="w-3.5 h-3.5" /> Enregistré !
+            <span className="hidden items-center gap-1 text-[11px] font-semibold text-sf-accent-2 md:inline-flex">
+              <Check className="h-3.5 w-3.5" /> {tr('Paroles enregistrées')}
             </span>
           )}
-
-          <button
-            onClick={() => setIsEditing(!isEditing)}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
-              isEditing
-                ? 'bg-gradient-to-r from-sf-accent-deep to-sf-accent text-white shadow-sm'
-                : 'bg-white/10 hover:bg-sf-accent/20 text-slate-200 border border-transparent hover:border-sf-accent-2/40'
-            }`}
-          >
-            <Edit3 className="w-3.5 h-3.5" />
-            <span>{isEditing ? 'Aperçu' : tr("Éditer les paroles")}</span>
-          </button>
-
-          <button
-            onClick={() => setShowSettings(!showSettings)}
-            className={`p-2 rounded-lg transition-all cursor-pointer ${
-              showSettings
-                ? 'bg-gradient-to-r from-sf-accent-deep to-sf-accent text-white shadow-sm'
-                : 'bg-white/10 hover:bg-sf-accent/20 text-slate-200 border border-transparent hover:border-sf-accent-2/40'
-            }`}
-            title={tr("Personnaliser l'affichage des sous-titres")}
-            aria-label={tr("Personnaliser les sous-titres")}
-          >
-            <Sliders className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Song Info Flyout */}
-      {infoOpen && currentTrack && (
-        <div className="relative z-20 mx-6 my-2 p-4 bg-sf-sunken/95 border border-sf-border rounded-xl backdrop-blur-lg grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs animate-in fade-in slide-in-from-top-2 shadow-xl">
-          <div>
-            <span className="text-slate-400 block">{tr("Genre")}</span>
-            <span className="font-semibold text-sf-text">{currentTrack.genre || 'Variété'}</span>
-          </div>
-          <div>
-            <span className="text-slate-400 block">{tr("Année")}</span>
-            <span className="font-semibold text-sf-text">{currentTrack.year || '2026'}</span>
-          </div>
-          <div>
-            <span className="text-slate-400 block">{tr("Source")}</span>
-            <span className="font-semibold text-sf-text capitalize">{currentTrack.source}</span>
-          </div>
-          <div>
-            <span className="text-slate-400 block">{tr("Durée")}</span>
-            <span className="font-semibold font-mono text-sf-accent-2">{formatTime(currentTrack.duration)}</span>
-          </div>
-          {currentTrack.description && (
-            <div className="col-span-2 sm:col-span-4 mt-1 pt-2 border-t border-sf-border text-slate-300">
-              {currentTrack.description}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Subtitles Customization Drawer / Panel */}
-      {showSettings && (
-        <div className="relative z-20 mx-6 my-2 p-4 bg-sf-sunken/95 border border-sf-border rounded-xl backdrop-blur-xl flex flex-wrap items-center gap-6 text-xs text-slate-300 shadow-2xl">
-          {/* Font Size */}
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400 font-medium">{tr("Taille :")}</span>
-            {(['sm', 'base', 'lg', 'xl', '2xl'] as const).map((sz) => (
+          {currentTrack && (
+            <>
               <button
-                key={sz}
-                onClick={() =>
-                  updateSettings({
-                    subtitles: { ...subtitleConfig, fontSize: sz },
-                  })
-                }
-                className={`px-2 py-1 rounded transition-colors cursor-pointer ${
-                  subtitleConfig.fontSize === sz
-                    ? 'bg-gradient-to-r from-sf-accent-deep to-sf-accent text-white font-bold shadow-xs'
-                    : 'hover:bg-white/10 text-slate-300'
+                type="button"
+                onClick={() => {
+                  setShowSettings(false);
+                  setIsEditing((v) => !v);
+                }}
+                aria-pressed={isEditing}
+                aria-label={isEditing ? tr('Aperçu') : tr('Éditer les paroles')}
+                title={isEditing ? tr('Aperçu') : tr('Éditer les paroles')}
+                className={`${actionButton} ${
+                  isEditing ? 'border-transparent bg-gradient-to-r from-sf-accent-deep to-sf-accent text-white' : ''
                 }`}
               >
-                {sz.toUpperCase()}
+                <Edit3 className="h-4 w-4" />
+                <span className="hidden sm:inline">{isEditing ? tr('Aperçu') : tr('Éditer les paroles')}</span>
               </button>
-            ))}
-          </div>
-
-          {/* Typography */}
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400 font-medium">{tr("Police :")}</span>
-            <button
-              onClick={() => updateSettings({ subtitles: { ...subtitleConfig, fontFamily: 'sans' } })}
-              className={`px-2 py-1 rounded transition-colors cursor-pointer ${
-                subtitleConfig.fontFamily === 'sans' ? 'bg-gradient-to-r from-sf-accent-deep to-sf-accent text-white font-bold shadow-xs' : 'hover:bg-white/10 text-slate-300'
-              }`}
-            >
-              {tr("Sans")}
-            </button>
-            <button
-              onClick={() => updateSettings({ subtitles: { ...subtitleConfig, fontFamily: 'serif' } })}
-              className={`px-2 py-1 rounded font-serif transition-colors cursor-pointer ${
-                subtitleConfig.fontFamily === 'serif' ? 'bg-gradient-to-r from-sf-accent-deep to-sf-accent text-white font-bold shadow-xs' : 'hover:bg-white/10 text-slate-300'
-              }`}
-            >
-              {tr("Sérif")}
-            </button>
-            <button
-              onClick={() => updateSettings({ subtitles: { ...subtitleConfig, fontFamily: 'mono' } })}
-              className={`px-2 py-1 rounded font-mono transition-colors cursor-pointer ${
-                subtitleConfig.fontFamily === 'mono' ? 'bg-gradient-to-r from-sf-accent-deep to-sf-accent text-white font-bold shadow-xs' : 'hover:bg-white/10 text-slate-300'
-              }`}
-            >
-              {tr("Mono")}
-            </button>
-          </div>
-
-          {/* Alignment */}
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => updateSettings({ subtitles: { ...subtitleConfig, textAlign: 'left' } })}
-              className={`p-1.5 rounded transition-colors cursor-pointer ${
-                subtitleConfig.textAlign === 'left' ? 'bg-sf-accent text-white' : 'hover:bg-white/10 text-slate-300'
-              }`}
-              title={tr("Aligner à gauche")}
-            >
-              <AlignLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => updateSettings({ subtitles: { ...subtitleConfig, textAlign: 'center' } })}
-              className={`p-1.5 rounded transition-colors cursor-pointer ${
-                subtitleConfig.textAlign === 'center' ? 'bg-sf-accent text-white' : 'hover:bg-white/10 text-slate-300'
-              }`}
-              title={tr("Centrer le texte")}
-            >
-              <AlignCenter className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Calibration Offset */}
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400 font-medium">{tr("Calibrage :")}</span>
-            <button
-              onClick={() => handleAdjustOffset(-0.5)}
-              className="px-1.5 py-0.5 bg-white/10 hover:bg-sf-accent/20 rounded font-mono cursor-pointer"
-            >
-              -0.5s
-            </button>
-            <span className="font-mono text-sf-accent-2 font-semibold">
-              {subtitleConfig.syncOffset > 0 ? `+${subtitleConfig.syncOffset}s` : `${subtitleConfig.syncOffset}s`}
-            </span>
-            <button
-              onClick={() => handleAdjustOffset(+0.5)}
-              className="px-1.5 py-0.5 bg-white/10 hover:bg-sf-accent/20 rounded font-mono cursor-pointer"
-            >
-              +0.5s
-            </button>
-            {subtitleConfig.syncOffset !== 0 && (
               <button
-                onClick={() => updateSettings({ subtitles: { ...subtitleConfig, syncOffset: 0 } })}
-                className="p-1 text-slate-400 hover:text-white cursor-pointer"
-                title={tr("Réinitialiser")}
+                type="button"
+                onClick={() => setShowSettings((v) => !v)}
+                aria-expanded={showSettings}
+                aria-controls="sf-lyrics-settings"
+                title={tr("Personnaliser l'affichage des sous-titres")}
+                aria-label={tr('Personnaliser les sous-titres')}
+                className={`${iconButton} ${showSettings ? 'bg-white/15 text-white' : ''}`}
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <SlidersHorizontal className="h-4 w-4" />
               </button>
-            )}
-          </div>
-
-          {/* Auto Scroll */}
-          <label className="flex items-center gap-2 cursor-pointer select-none text-slate-300">
-            <input
-              type="checkbox"
-              checked={subtitleConfig.autoScroll}
-              onChange={(e) =>
-                updateSettings({
-                  subtitles: { ...subtitleConfig, autoScroll: e.target.checked },
-                })
-              }
-              className="rounded accent-sf-accent-2"
-            />
-            <span>{tr("Défilement automatique")}</span>
-          </label>
+            </>
+          )}
+          {isOverlay && (
+            <button
+              type="button"
+              onClick={() => setIsLyricsOpen(false)}
+              title={tr("Fermer l'affichage des paroles")}
+              aria-label={tr('Fermer les paroles')}
+              className={iconButton}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
-      )}
+      </header>
 
-      {/* Main Content: Lyrics Stream or Editor */}
-      <div
-        ref={containerRef}
-        className="relative z-10 flex-1 overflow-y-auto px-6 py-12 scroll-smooth"
-      >
-        {isEditing ? (
-          /* Real-time Lyrics Editor */
-          <div className="max-w-2xl mx-auto flex flex-col gap-4">
-            <div className="bg-sf-sunken/90 p-4 rounded-xl border border-sf-border text-xs text-slate-300">
-              <p className="font-semibold text-sf-text mb-1">{tr("Éditeur de paroles synchronisées (Format LRC) :")}</p>
-              <p className="text-slate-400">
-                Chaque ligne peut commencer par un marqueur de temps au format <code className="text-sf-accent-2">[mm:ss.xx]</code> suivi du texte de la chanson.
-              </p>
-            </div>
-            <textarea
-              value={editorText}
-              onChange={(e) => setEditorText(e.target.value)}
-              placeholder="[00:15.00] Première ligne de parole...&#10;[00:25.50] Deuxième ligne de refrain..."
-              rows={14}
-              className="w-full bg-sf-sunken border border-sf-border rounded-xl p-4 font-mono text-sm text-sf-text focus:outline-none focus:border-sf-accent transition-colors"
-            />
-            <div className="flex items-center justify-end gap-3">
-              <button
-                onClick={() => setIsEditing(false)}
-                className="px-4 py-2 text-xs text-slate-400 hover:text-white cursor-pointer"
-              >
-                {tr("Annuler")}
-              </button>
-              <button
-                onClick={handleSaveLyrics}
-                className="px-5 py-2 text-xs font-semibold bg-gradient-to-r from-sf-accent-deep via-sf-accent-deep to-sf-accent hover:opacity-95 text-white rounded-lg transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(0,163,255,0.4)] cursor-pointer"
-              >
-                <Check className="w-4 h-4" /> Enregistrer les paroles
-              </button>
-            </div>
-          </div>
-        ) : lyrics.length === 0 ? (
-          /* Empty Lyrics State */
-          <div className="h-full flex flex-col items-center justify-center text-center p-8 text-slate-400">
-            <Sparkles className="w-12 h-12 mb-3 stroke-[1.2] text-sf-accent-2" />
-            <h3 className="text-lg font-semibold text-sf-text mb-1">
-              {onlineState === 'loading' ? tr("Recherche des paroles en ligne…") : tr("Aucune parole synchronisée pour ce morceau")}
-            </h3>
-            <p className="text-sm max-w-md text-slate-400 mb-6">
-              {onlineState === 'loading'
-                ? tr("Nous cherchons les paroles à partir du titre et de l’artiste.")
-                : onlineState === 'notfound'
-                ? tr("Aucune parole trouvée en ligne pour ce titre. Vous pouvez les introduire vous-même et les synchroniser avec la musique.")
-                : tr("Vous pouvez introduire les paroles de la chanson en temps réel et les synchroniser avec la musique.")}
-            </p>
-            <button
-              onClick={() => setIsEditing(true)}
-              className="px-5 py-2.5 bg-gradient-to-r from-sf-accent-deep via-sf-accent-deep to-sf-accent text-white font-semibold text-xs rounded-xl hover:opacity-95 transition-all shadow-[0_4px_14px_rgba(0,85,212,0.4)] flex items-center gap-2 cursor-pointer"
-            >
-              <Edit3 className="w-4 h-4" /> Introduire les paroles
-            </button>
-          </div>
-        ) : (
-          /* Live Karaoke Synchronized Lyrics Stream */
-          <div
-            className={`max-w-3xl mx-auto space-y-6 ${
-              subtitleConfig.textAlign === 'center' ? 'text-center' : 'text-left'
-            } ${fontClass}`}
-          >
-            {lyrics.map((line, idx) => {
-              const isActive = idx === activeIndex;
-              const isPast = idx < activeIndex;
-
-              return (
-                <div
-                  key={`${line.time}-${idx}`}
-                  ref={isActive ? activeLineRef : undefined}
-                  onClick={() => seek(line.time)}
-                  className={`group cursor-pointer transition-all duration-300 py-3 px-5 rounded-2xl ${
-                    isActive
-                      ? `${sizeClasses[subtitleConfig.fontSize]} font-bold text-white scale-105 tracking-wide bg-gradient-to-r from-sf-accent/20 via-sf-accent-2/10 to-transparent border-l-4 border-sf-accent-2 shadow-[0_0_25px_rgba(0,163,255,0.2)]`
-                      : isPast
-                      ? `${sizeClasses[subtitleConfig.fontSize]} text-slate-400/60 hover:text-slate-200`
-                      : `${sizeClasses[subtitleConfig.fontSize]} text-slate-500/50 hover:text-slate-300`
-                  }`}
+      {/* Scène : pochette à gauche, paroles à droite */}
+      <div className="relative z-10 min-h-0 flex-1">
+        <div className="mx-auto flex h-full max-w-[1280px] flex-col gap-5 px-4 py-4 md:px-8 md:py-6 lg:grid lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:gap-12 xl:gap-16">
+          {/* Pochette et informations du morceau */}
+          <aside className="flex shrink-0 items-center gap-4 lg:flex-col lg:items-stretch lg:justify-center lg:gap-5">
+            <div className="group relative w-16 shrink-0 lg:w-full lg:max-w-[min(340px,36vh)]">
+              <MediaImage
+                src={currentTrack?.thumbnail}
+                alt={currentTrack?.title || tr('Aucun morceau')}
+                iconSize="lg"
+                className="aspect-square h-16 w-16 rounded-2xl border border-white/10 object-cover shadow-[0_18px_50px_-12px_rgba(0,0,0,0.8)] lg:h-auto lg:w-full"
+              />
+              {currentTrack && (
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  aria-label={isPlaying ? tr('Pause') : tr('Lire')}
+                  className="absolute inset-0 hidden cursor-pointer items-center justify-center rounded-2xl bg-black/45 opacity-0 backdrop-blur-[1px] transition-opacity duration-300 focus-visible:opacity-100 group-hover:opacity-100 lg:flex"
                 >
-                  <p className="transition-transform group-hover:translate-x-1 duration-200">
-                    {line.text}
-                  </p>
-                  {subtitleConfig.showTranslation && line.translation && (
-                    <p className="text-xs font-normal text-sf-accent-2/90 mt-1">
-                      {line.translation}
+                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-slate-900 shadow-2xl transition-transform duration-300 hover:scale-105">
+                    {isPlaying ? (
+                      <Pause className="h-6 w-6 fill-current" />
+                    ) : (
+                      <Play className="h-6 w-6 translate-x-[1px] fill-current" />
+                    )}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1 lg:flex-none">
+              <p className="mb-1.5 hidden items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-sf-accent-soft/70 lg:flex">
+                <span className={`sf-eq flex h-3 items-end gap-[3px] ${isPlaying ? '' : 'sf-paused'}`} aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                {isPlaying ? tr('En lecture') : tr('En pause')}
+              </p>
+              <h2 className="truncate text-lg font-bold leading-tight tracking-tight text-white lg:whitespace-normal lg:text-2xl">
+                {currentTrack?.title || tr('Aucun morceau')}
+              </h2>
+              <p className="mt-0.5 truncate text-sm text-white/60">
+                {currentTrack?.artist || tr('Sélectionnez un titre')}
+              </p>
+
+              {currentTrack && (
+                <>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-white/45">
+                    {currentTrack.album && <span className="max-w-full truncate">{currentTrack.album}</span>}
+                    {currentTrack.album && currentTrack.year && <span className="text-white/20">•</span>}
+                    {currentTrack.year && <span>{currentTrack.year}</span>}
+                    <span className="text-white/20">•</span>
+                    <span className="font-mono tabular-nums">{formatTime(currentTrack.duration)}</span>
+                  </div>
+                  <div className="mt-3 hidden items-center gap-2 lg:flex">
+                    <span className="rounded-md border border-white/10 bg-white/[0.05] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/50">
+                      {SOURCE_NAMES[currentTrack.source] || currentTrack.source}
+                    </span>
+                  </div>
+                  {currentTrack.description && (
+                    <p className="mt-3 hidden max-w-sm text-[11px] leading-relaxed text-white/35 lg:line-clamp-3">
+                      {currentTrack.description}
                     </p>
                   )}
-                  {subtitleConfig.showRomanization && line.romanization && (
-                    <p className="text-xs font-normal italic text-slate-400 mt-0.5">
-                      {line.romanization}
+                </>
+              )}
+            </div>
+          </aside>
+
+          {/* Colonne des paroles */}
+          <section className="flex min-h-0 flex-1 flex-col">
+            <div className="relative min-h-0 flex-1">
+              {isEditing && currentTrack ? (
+                /* Éditeur LRC */
+                <div className="flex h-full flex-col gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-white">{tr('Éditeur de paroles synchronisées (Format LRC) :')}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-white/40">
+                      {tr('Colle les paroles au format LRC : un horodatage [mm:ss.xx] devant chaque ligne.')}
                     </p>
+                  </div>
+                  <textarea
+                    value={editorText}
+                    onChange={(e) => setEditorText(e.target.value)}
+                    placeholder={'[00:15.00] Première ligne de parole...\n[00:25.50] Deuxième ligne de refrain...'}
+                    spellCheck={false}
+                    className="min-h-[140px] w-full flex-1 resize-none rounded-2xl border border-white/10 bg-black/30 p-4 font-mono text-[12.5px] leading-6 text-white/90 shadow-inner outline-none transition-colors placeholder:text-white/20 focus:border-sf-accent-2/60"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white/35">
+                      LRC
+                    </span>
+                    <div className="ml-auto flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsEditing(false)}
+                        className="cursor-pointer rounded-full px-4 py-2 text-xs font-semibold text-white/55 transition-colors hover:bg-white/[0.06] hover:text-white"
+                      >
+                        {tr('Annuler')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSaveLyrics}
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-gradient-to-r from-sf-accent-deep to-sf-accent px-5 py-2 text-xs font-bold text-white shadow-[0_8px_24px_-8px_rgba(47,107,255,0.9)] transition-opacity hover:opacity-90"
+                      >
+                        <Check className="h-4 w-4" /> {tr('Enregistrer les paroles')}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : onlineState === 'loading' && lyrics.length === 0 ? (
+                /* Chargement des paroles en ligne */
+                <div className="mx-auto w-full max-w-2xl px-3 pt-10" aria-busy="true" aria-live="polite">
+                  <span className="sr-only">{tr('Recherche des paroles en ligne…')}</span>
+                  {[92, 74, 86, 62, 80, 68].map((width, i) => (
+                    <div
+                      key={i}
+                      className="mb-5 h-5 animate-pulse rounded-full bg-white/[0.07]"
+                      style={{ width: `${width}%`, animationDelay: `${i * 110}ms` }}
+                    />
+                  ))}
+                </div>
+              ) : lyrics.length === 0 ? (
+                /* Aucune parole */
+                <div className="flex h-full flex-col items-center justify-center gap-5 px-4 text-center">
+                  <div className="relative">
+                    <div className="absolute inset-0 rounded-3xl bg-sf-accent/25 blur-2xl" aria-hidden="true" />
+                    <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] shadow-inner">
+                      <Sparkles className="h-7 w-7 text-sf-accent-soft" />
+                    </div>
+                  </div>
+                  <div className="max-w-md">
+                    <h3 className="text-xl font-bold tracking-tight text-white">
+                      {noTrack ? tr('Aucun morceau') : tr('Aucune parole synchronisée pour ce morceau')}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-white/50">
+                      {noTrack
+                        ? tr('Choisis un titre dans ta bibliothèque pour voir ses paroles.')
+                        : onlineState === 'notfound'
+                        ? tr("Aucune parole trouvée en ligne pour ce titre. Vous pouvez les introduire vous-même et les synchroniser avec la musique.")
+                        : tr('Vous pouvez introduire les paroles de la chanson en temps réel et les synchroniser avec la musique.')}
+                    </p>
+                  </div>
+                  {noTrack ? (
+                    <button
+                      type="button"
+                      onClick={() => setActiveView('home')}
+                      className="cursor-pointer rounded-full bg-white/10 px-5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-white/15"
+                    >
+                      {tr('Accueil')}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditing(true)}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-gradient-to-r from-sf-accent-deep to-sf-accent px-5 py-2.5 text-xs font-bold text-white shadow-[0_10px_30px_-10px_rgba(47,107,255,0.9)] transition-opacity hover:opacity-90"
+                    >
+                      <Edit3 className="h-4 w-4" /> {tr('Introduire les paroles')}
+                    </button>
                   )}
                 </div>
-              );
-            })}
-            {currentTrack?.rawLyrics?.includes('[by:LRCLIB]') && (
-              <p className="pt-6 text-center text-[11px] text-slate-500">
-                {tr("Paroles fournies par LRCLIB (base communautaire) · tu peux les corriger avec « Modifier ».")}
-              </p>
-            )}
-          </div>
-        )}
+              ) : (
+                /* Paroles synchronisées, défilement centré sur la ligne en cours */
+                <>
+                  <div
+                    ref={scrollRef}
+                    role="region"
+                    aria-label={tr('Paroles')}
+                    onWheel={() => {
+                      const c = scrollRef.current;
+                      if (c && c.scrollHeight > c.clientHeight + 4) setIsFollowing(false);
+                    }}
+                    onTouchMove={() => {
+                      const c = scrollRef.current;
+                      if (c && c.scrollHeight > c.clientHeight + 4) setIsFollowing(false);
+                    }}
+                    className="-mr-1 h-full overflow-y-auto overscroll-contain pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    style={{
+                      scrollbarWidth: 'none',
+                      maskImage:
+                        'linear-gradient(to bottom, transparent 0%, #000 10%, #000 88%, transparent 100%)',
+                      WebkitMaskImage:
+                        'linear-gradient(to bottom, transparent 0%, #000 10%, #000 88%, transparent 100%)',
+                    }}
+                  >
+                    <div className={`mx-auto max-w-2xl pb-72 pt-32 lg:pt-64 ${alignClass} ${fontClass}`}>
+                      {lyrics.map((line, idx) => {
+                        const isActive = idx === displayIndex;
+                        const isPast = idx < displayIndex;
+                        const distance = Math.abs(idx - displayIndex);
+                        const opacity = isActive ? 1 : isPast ? 0.55 : Math.max(0.22, 0.62 - distance * 0.09);
+
+                        return (
+                          <button
+                            key={`${line.time}-${idx}`}
+                            type="button"
+                            ref={isActive ? activeLineRef : undefined}
+                            aria-current={isActive ? 'true' : undefined}
+                            onClick={() => {
+                              seek(line.time);
+                              setIsFollowing(true);
+                            }}
+                            className={`group block w-full cursor-pointer rounded-xl px-3 py-2 transition-opacity duration-500 ${sizeClass} ${alignClass}`}
+                            style={{ opacity }}
+                          >
+                            <span
+                              className={`block leading-[1.35] tracking-[-0.015em] transition-colors duration-300 ${
+                                isActive
+                                  ? 'font-extrabold text-white drop-shadow-[0_2px_16px_rgba(0,0,0,0.35)]'
+                                  : 'font-semibold text-white/95 group-hover:text-white'
+                              }`}
+                            >
+                              {line.text || '♪'}
+                            </span>
+                            {subtitleConfig.showTranslation && line.translation && (
+                              <span
+                                className={`mt-1 block text-[0.52em] font-medium leading-snug ${
+                                  isActive ? 'text-sf-accent-soft' : 'text-white/60'
+                                }`}
+                              >
+                                {line.translation}
+                              </span>
+                            )}
+                            {subtitleConfig.showRomanization && line.romanization && (
+                              <span className="mt-0.5 block text-[0.48em] font-normal italic leading-snug text-white/45">
+                                {line.romanization}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                      {currentTrack?.rawLyrics?.includes('[by:LRCLIB]') && (
+                        <p className="px-3 pt-8 text-[11px] leading-relaxed text-white/25">
+                          {tr('Paroles fournies par LRCLIB (base communautaire) · tu peux les corriger avec « Modifier ».')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {!isFollowing && subtitleConfig.autoScroll && (
+                    <button
+                      type="button"
+                      onClick={() => setIsFollowing(true)}
+                      className="absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-sf-surface/90 px-3.5 py-2 text-[11px] font-semibold text-white/80 shadow-xl backdrop-blur transition-colors hover:text-white"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" /> {tr('Revenir à la ligne en cours')}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </section>
+        </div>
       </div>
+
+      {/* Réglages de lecture des paroles */}
+      {showSettings && (
+        <>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={tr('Fermer')}
+            onClick={() => setShowSettings(false)}
+            className="absolute inset-0 z-30 cursor-default bg-black/30 backdrop-blur-[1px]"
+          />
+          <div
+            id="sf-lyrics-settings"
+            role="dialog"
+            aria-label={tr('Personnaliser les sous-titres')}
+            className="absolute right-3 top-[70px] z-40 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-white/10 bg-sf-surface/95 shadow-2xl backdrop-blur-xl md:right-8"
+          >
+            <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-3.5">
+              <p className="text-sm font-bold text-white">{tr('Personnaliser les sous-titres')}</p>
+              <button
+                type="button"
+                onClick={() => setShowSettings(false)}
+                aria-label={tr('Fermer')}
+                className="cursor-pointer rounded-lg p-1 text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-[calc(100vh-14rem)] space-y-5 overflow-y-auto px-5 py-4">
+              <div>
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">{tr('Taille :')}</p>
+                <div className="grid grid-cols-5 gap-1 rounded-xl bg-black/30 p-1">
+                  {(['sm', 'base', 'lg', 'xl', '2xl'] as const).map((sz, i) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      aria-pressed={subtitleConfig.fontSize === sz}
+                      onClick={() => updateSettings({ subtitles: { ...subtitleConfig, fontSize: sz } })}
+                      className={`cursor-pointer rounded-lg py-1.5 text-[11px] font-bold transition-colors ${
+                        subtitleConfig.fontSize === sz ? segActive : segIdle
+                      }`}
+                    >
+                      {['S', 'M', 'L', 'XL', '2XL'][i]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">{tr('Police :')}</p>
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/30 p-1">
+                  {(
+                    [
+                      ['sans', 'font-sans'],
+                      ['serif', 'font-serif'],
+                      ['mono', 'font-mono'],
+                    ] as const
+                  ).map(([family, cls]) => (
+                    <button
+                      key={family}
+                      type="button"
+                      aria-pressed={subtitleConfig.fontFamily === family}
+                      onClick={() => updateSettings({ subtitles: { ...subtitleConfig, fontFamily: family } })}
+                      className={`cursor-pointer rounded-lg py-1.5 text-[11px] font-bold transition-colors ${cls} ${
+                        subtitleConfig.fontFamily === family ? segActive : segIdle
+                      }`}
+                    >
+                      {tr(family === 'sans' ? 'Sans' : family === 'serif' ? 'Sérif' : 'Mono')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">{tr('Alignement')}</p>
+                <div className="flex items-center gap-1 rounded-xl bg-black/30 p-1">
+                  <button
+                    type="button"
+                    onClick={() => updateSettings({ subtitles: { ...subtitleConfig, textAlign: 'left' } })}
+                    aria-pressed={subtitleConfig.textAlign === 'left'}
+                    title={tr('Aligner à gauche')}
+                    aria-label={tr('Aligner à gauche')}
+                    className={`cursor-pointer rounded-lg p-1.5 transition-colors ${
+                      subtitleConfig.textAlign === 'left' ? segActive : segIdle
+                    }`}
+                  >
+                    <AlignLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateSettings({ subtitles: { ...subtitleConfig, textAlign: 'center' } })}
+                    aria-pressed={subtitleConfig.textAlign === 'center'}
+                    title={tr('Centrer le texte')}
+                    aria-label={tr('Centrer le texte')}
+                    className={`cursor-pointer rounded-lg p-1.5 transition-colors ${
+                      subtitleConfig.textAlign === 'center' ? segActive : segIdle
+                    }`}
+                  >
+                    <AlignCenter className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">{tr('Calibrage :')}</p>
+                  {subtitleConfig.syncOffset !== 0 && (
+                    <button
+                      type="button"
+                      onClick={() => updateSettings({ subtitles: { ...subtitleConfig, syncOffset: 0 } })}
+                      className="inline-flex cursor-pointer items-center gap-1 text-[10px] font-semibold text-white/40 transition-colors hover:text-white"
+                    >
+                      <RotateCcw className="h-3 w-3" /> {tr('Réinitialiser')}
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleAdjustOffset(-0.5)}
+                    className="h-9 flex-1 cursor-pointer rounded-xl bg-white/[0.06] font-mono text-xs font-semibold text-white/70 transition-colors hover:bg-white/[0.12] hover:text-white"
+                  >
+                    -0.5 s
+                  </button>
+                  <span className="w-16 text-center font-mono text-sm font-bold tabular-nums text-sf-accent-soft">
+                    {subtitleConfig.syncOffset > 0 ? `+${subtitleConfig.syncOffset}s` : `${subtitleConfig.syncOffset}s`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleAdjustOffset(+0.5)}
+                    className="h-9 flex-1 cursor-pointer rounded-xl bg-white/[0.06] font-mono text-xs font-semibold text-white/70 transition-colors hover:bg-white/[0.12] hover:text-white"
+                  >
+                    +0.5 s
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-0.5 border-t border-white/[0.07] pt-3">
+                <Toggle
+                  label={tr('Défilement automatique')}
+                  checked={subtitleConfig.autoScroll}
+                  onChange={(v) => updateSettings({ subtitles: { ...subtitleConfig, autoScroll: v } })}
+                />
+                <Toggle
+                  label={tr('Afficher la traduction')}
+                  checked={subtitleConfig.showTranslation}
+                  onChange={(v) => updateSettings({ subtitles: { ...subtitleConfig, showTranslation: v } })}
+                />
+                <Toggle
+                  label={tr('Afficher la romanisation')}
+                  checked={subtitleConfig.showRomanization}
+                  onChange={(v) => updateSettings({ subtitles: { ...subtitleConfig, showRomanization: v } })}
+                />
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

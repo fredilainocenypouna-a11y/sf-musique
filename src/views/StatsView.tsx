@@ -1,6 +1,6 @@
 import { t as tr, tn, locale } from '../i18n';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Play, Trash2, Gift } from 'lucide-react';
+import { Play, Trash2, Gift, Download } from 'lucide-react';
 import { YearRecapModal } from '../components/YearRecapModal';
 import { usePlayer } from '../context/PlayerContext';
 import { AudioSource } from '../types';
@@ -75,6 +75,29 @@ export const StatsView: React.FC = () => {
   const replayable = sum.topTracks.map((t) => ({ ...t, track: metaToTrack(t.id, t.meta) }));
   const queue = replayable.map((t) => t.track).filter((t): t is NonNullable<typeof t> => !!t);
 
+  const exportCsv = () => {
+    const rows: string[] = [];
+    rows.push('type,titre,artiste,source,secondes');
+    for (const t of sum.topTracks) {
+      rows.push(['track', t.meta.t, t.meta.a, t.meta.s, t.secs].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    }
+    for (const a of sum.topArtists) {
+      rows.push(['artist', a.name, '', '', a.secs].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    }
+    for (const c of sum.chart) {
+      rows.push(['day', c.day, '', '', c.secs].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','));
+    }
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sf-musique-stats-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="max-w-5xl mx-auto px-6 py-8 space-y-6 select-none pb-28">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -85,6 +108,9 @@ export const StatsView: React.FC = () => {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+        <button onClick={exportCsv} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-sf-sunken border border-slate-200 dark:border-sf-border text-xs font-semibold flex items-center gap-1.5 cursor-pointer hover:bg-slate-200 dark:hover:bg-sf-surface">
+          <Download className="w-3.5 h-3.5" /> {tr("Exporter CSV")}
+        </button>
         <button onClick={() => setShowRecap(true)} className="px-3 py-2 rounded-xl bg-gradient-to-r from-sf-accent-deep to-sf-accent-2 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
           <Gift className="w-3.5 h-3.5" /> {tr("Ton année")}
         </button>
