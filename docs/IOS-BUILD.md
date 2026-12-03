@@ -62,3 +62,28 @@ https://github.com/fredilainocenypouna-a11y/sf-musique
 
 Les utilisateurs peuvent cloner le dépôt et suivre ce guide pour compiler eux-mêmes la version iOS.
 La distribution App Store nécessite un compte Apple Developer et ne peut pas être automatisée sans celui-ci.
+
+## Build automatisé via GitHub Actions (sans Mac local)
+
+Un workflow GitHub Actions (`.github/workflows/ios.yml`) compile et signe le `.ipa`
+sur un runner macOS. Il se déclenche à la main (`workflow_dispatch`) ou sur un tag
+de version (`v*`).
+
+### Secrets GitHub à configurer (Settings > Secrets and variables > Actions)
+
+| Secret | Description |
+|---|---|
+| `APPLE_CERTIFICATE` | Certificat de distribution (.p12) encodé en base64 |
+| `APPLE_CERTIFICATE_PASSWORD` | Mot de passe du .p12 |
+| `APPLE_PROVISIONING_PROFILE` | Profil de provisioning (.mobileprovision) encodé en base64 |
+| `APPLE_TEAM_ID` | Identifiant de l équipe Apple (ex. ABCDE12345) |
+| `KEYCHAIN_PASSWORD` | Mot de passe arbitraire pour le trousseau temporaire du runner |
+
+### Encoder les fichiers en base64
+
+```bash
+base64 -i certificate.p12 | pbcopy        # macOS
+base64 -w 0 certificate.p12             # Linux
+```
+
+Le `.ipa` est publié comme artefact du workflow (et attaché à la release GitHub si déclenché par un tag).
