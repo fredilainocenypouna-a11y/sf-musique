@@ -312,6 +312,7 @@ const AppContent: React.FC = () => {
   // Donne le focus à la zone de contenu pour que les flèches / Page ↓ fassent défiler
   useEffect(() => {
     mainRef.current?.focus({ preventScroll: true });
+    mainRef.current?.scrollTo({ top: 0 });
     setIsNowPlayingOpen(false); // changer d'onglet ferme l'écran « En lecture »
   }, [activeView, setIsNowPlayingOpen]);
 
