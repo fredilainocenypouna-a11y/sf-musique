@@ -1,5 +1,8 @@
 name: Build Android APK
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
     inputs:
@@ -55,7 +58,7 @@ jobs:
       - name: Create public release and upload APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          tag_name: ${{ github.event.inputs.tag || 'v3.2.0' }}
           name: SF Musique ${{ github.event.inputs.tag || github.ref_name }} (Android)
           files: ${{ steps.apk.outputs.path }}
           draft: false
