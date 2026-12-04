@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Tag de la release (ex: v3.2.0)'
         required: false
-        default: 'v3.2.0'
+        default: 'v3.2.1'
   push:
     tags:
       - 'v*'
@@ -37,6 +37,10 @@ jobs:
 
       - name: Build web
         run: npm run build
+        env:
+          VITE_YOUTUBE_API_KEY_1: ${{ secrets.VITE_YOUTUBE_API_KEY_1 }}
+          VITE_YOUTUBE_API_KEY_2: ${{ secrets.VITE_YOUTUBE_API_KEY_2 }}
+          VITE_YOUTUBE_API_KEY_3: ${{ secrets.VITE_YOUTUBE_API_KEY_3 }}
 
       - name: Add Android platform
         run: npx cap add android
@@ -61,7 +65,7 @@ jobs:
       - name: Create public release and upload APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || 'v3.2.0' }}
+          tag_name: ${{ github.event.inputs.tag || 'v3.2.1' }}
           name: SF Musique ${{ github.event.inputs.tag || github.ref_name }} (Android)
           files: ${{ steps.apk.outputs.path }}
           draft: false
