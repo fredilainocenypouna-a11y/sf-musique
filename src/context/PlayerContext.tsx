@@ -967,13 +967,18 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return;
       }
 
-      // Aucun basculement vers une « version alternative » : on conserve toujours le
-      // titre choisi par l'utilisateur. Si YouTube refuse l'intégration, on explique
-      // pourquoi et on s'arrête, sans changer de piste tout seul.
+      // Aucun basculement vers une « version alternative » : le titre choisi n'est jamais
+      // remplacé par un autre résultat YouTube. En revanche, si une file d'attente existe,
+      // on passe au morceau suivant (comportement normal d'une playlist).
       setIsPlaying(false);
-      setLastError(errorMsg + tr(" Essaie « Ouvrir sur YouTube » ou un autre titre."));
+      if (queue.length > 1) {
+        setLastError(errorMsg + ' Passage au morceau suivant…');
+        setTimeout(() => nextTrack(), 2000);
+      } else {
+        setLastError(errorMsg + tr(" Essaie « Ouvrir sur YouTube » ou un autre titre."));
+      }
     },
-    []
+    [queue.length, nextTrack]
   );
 
   const contextValue = useMemo(
