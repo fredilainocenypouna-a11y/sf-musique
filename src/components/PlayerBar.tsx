@@ -22,6 +22,7 @@ import {
   CheckCircle2,
   AlertCircle,
   ExternalLink,
+  Music2,
   X,
 } from 'lucide-react';
 import { MediaImage } from './MediaImage';
@@ -30,6 +31,7 @@ import { SleepTimerButton } from './SleepTimerButton';
 import { PlaybackRateButton } from './PlaybackRateButton';
 import { EqualizerButton } from './EqualizerButton';
 import { PlaybackProgress, PlaybackClock } from './PlaybackProgress';
+import { LegalSourceModal } from './LegalSourceModal';
 
 export const PlayerBar: React.FC = () => {
   const {
@@ -64,6 +66,7 @@ export const PlayerBar: React.FC = () => {
 
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [showLegal, setShowLegal] = useState(false);
 
   // Auto-dismiss toast notice after 5 seconds
   useEffect(() => {
@@ -85,6 +88,7 @@ export const PlayerBar: React.FC = () => {
   const favorited = currentTrack ? isFavorite(currentTrack) : false;
 
   return (
+    <>
     <footer data-sf-playerbar="true" className="fixed bottom-2 md:bottom-3 left-2 right-2 md:left-[calc(var(--sf-sidebar-w)+0.75rem)] md:right-3 h-20 sf-glass rounded-2xl border border-slate-200/80 dark:border-sf-border shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)] z-40 px-4 md:px-6 flex flex-col justify-center select-none transition-[left,colors] duration-300">
       {/* Auto Fallback & Error Toast Notice */}
       <div
@@ -96,17 +100,26 @@ export const PlayerBar: React.FC = () => {
           <AlertCircle className="w-3.5 h-3.5 shrink-0 text-sf-accent-2" />
           <span className="truncate">{toastMessage || ''}</span>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
           {currentTrack?.youtubeId && (
             <a
               href={`https://www.youtube.com/watch?v=${currentTrack.youtubeId}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-medium hover:underline text-sf-accent dark:text-sf-accent-2"
+              className="inline-flex items-center gap-1 font-semibold hover:underline text-sf-accent dark:text-sf-accent-2 whitespace-nowrap"
             >
-              <span>{tr("YouTube")}</span>
               <ExternalLink className="w-3 h-3" />
+              <span>{tr("Ouvrir sur YouTube")}</span>
             </a>
+          )}
+          {currentTrack?.source === 'youtube' && (
+            <button
+              onClick={() => setShowLegal(true)}
+              className="inline-flex items-center gap-1 font-semibold text-sf-accent-2 hover:underline whitespace-nowrap cursor-pointer"
+            >
+              <Music2 className="w-3 h-3" />
+              <span>{tr("Source libre")}</span>
+            </button>
           )}
           <button
             onClick={() => setToastMessage(null)}
@@ -271,6 +284,30 @@ export const PlayerBar: React.FC = () => {
             </button>
           )}
 
+          {/* Titre YouTube restreint : toujours proposer d'ouvrir la source ou une alternative légale */}
+          {currentTrack?.youtubeId && (
+            <a
+              href={`https://www.youtube.com/watch?v=${currentTrack.youtubeId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="p-2 rounded-lg transition-colors text-slate-500 hover:text-rose-500 dark:text-slate-400 dark:hover:text-rose-400"
+              title={tr("Ouvrir sur YouTube")}
+              aria-label={tr("Ouvrir sur YouTube")}
+            >
+              <ExternalLink className="w-4 h-4" />
+            </a>
+          )}
+          {currentTrack?.source === 'youtube' && (
+            <button
+              onClick={() => setShowLegal(true)}
+              className="p-2 rounded-lg transition-colors text-slate-500 hover:text-sf-accent-2 dark:text-slate-400 dark:hover:text-sf-accent-2"
+              title={tr("Écouter sur une source libre")}
+              aria-label={tr("Écouter sur une source libre")}
+            >
+              <Music2 className="w-4 h-4" />
+            </button>
+          )}
+
           {/* Mode Video / Mode Audio background toggle */}
           {currentTrack?.source === 'youtube' && !currentTrack.localBlob && (
             <button
@@ -354,5 +391,9 @@ export const PlayerBar: React.FC = () => {
         </div>
       </div>
     </footer>
+      {showLegal && currentTrack && (
+        <LegalSourceModal track={currentTrack} onClose={() => setShowLegal(false)} />
+      )}
+    </>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Heart, ListMusic, Subtitles, Music2 } from 'lucide-react';
+import { ChevronDown, Heart, ListMusic, Subtitles, Music2, ExternalLink } from 'lucide-react';
 import { usePlayer } from '../context/PlayerContext';
 import { getActiveLyricIndex } from '../utils/lyrics';
 import { formatTime } from '../utils/lyrics';
@@ -11,6 +11,7 @@ import { EqualizerButton } from './EqualizerButton';
 import { Visualizer } from './Visualizer';
 import { attachNow, fxSupported, getFx, isGraphAttached, subscribeFx, updateFx } from '../services/audioFx';
 import { t, t as tr } from '../i18n';
+import { LegalSourceModal } from './LegalSourceModal';
 
 /**
  * Écran « En lecture » : grande pochette, fond flou aux couleurs de l'image,
@@ -38,6 +39,7 @@ export const NowPlayingView: React.FC = () => {
   lyricsRef.current = lyrics;
   offsetRef.current = settings.subtitles.syncOffset;
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [showLegal, setShowLegal] = useState(false);
 
   // Ne se redessine que lorsque la ligne active change
   useEffect(() => {
@@ -186,6 +188,28 @@ export const NowPlayingView: React.FC = () => {
               >
                 <Subtitles className="w-5 h-5" />
               </button>
+              {currentTrack.youtubeId && (
+                <a
+                  href={`https://www.youtube.com/watch?v=${currentTrack.youtubeId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-2.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+                  title={tr("Ouvrir sur YouTube")}
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span>{tr("Ouvrir sur YouTube")}</span>
+                </a>
+              )}
+              {currentTrack.source === 'youtube' && (
+                <button
+                  onClick={() => setShowLegal(true)}
+                  className="px-3 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                  title={tr("Écouter sur une source libre")}
+                >
+                  <Music2 className="w-4 h-4" />
+                  <span>{tr("Source libre")}</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -258,6 +282,9 @@ export const NowPlayingView: React.FC = () => {
           </div>
         </div>
       </div>
+      {showLegal && (
+        <LegalSourceModal track={currentTrack} onClose={() => setShowLegal(false)} />
+      )}
     </div>
   );
 };
