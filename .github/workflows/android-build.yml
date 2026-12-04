@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Tag de la release (ex: v3.2.0)'
         required: false
-        default: 'v3.2.2'
+        default: 'v3.2.3'
   push:
     tags:
       - 'v*'
@@ -45,6 +45,13 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Add microphone permission (karaoke)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#    <uses-permission android:name="android.permission.INTERNET" />#    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />#' "$M"
+          sed -i 's#    <!-- Permissions -->#    <!-- Permissions -->\n\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />#' "$M"
+          cat "$M"
+
       - name: Generate Android launcher icon
         run: npx @capacitor/assets generate --android
 
@@ -65,7 +72,7 @@ jobs:
       - name: Create public release and upload APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || 'v3.2.2' }}
+          tag_name: ${{ github.event.inputs.tag || 'v3.2.3' }}
           name: SF Musique ${{ github.event.inputs.tag || github.ref_name }} (Android)
           files: ${{ steps.apk.outputs.path }}
           draft: false
