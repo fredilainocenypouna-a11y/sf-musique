@@ -38,6 +38,7 @@ import { hasYoutubeKey } from './services/youtubeKeys';
 import { useLang, t } from './i18n';
 import { startPodcastWatcher } from './services/podcastWatcher';
 import { SeasonalExperience } from './components/SeasonalExperience';
+import { ThemeSync } from './components/ThemeSync';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 const AppContent: React.FC = () => {
@@ -350,6 +351,7 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="h-screen overflow-hidden bg-[#F3F5FA] dark:bg-sf-bg text-slate-900 dark:text-sf-text transition-colors selection:bg-sf-accent/30 selection:text-sf-text">
+      <ThemeSync />
       <SeasonalExperience />
       <a href="#sf-main" onClick={(e) => { e.preventDefault(); mainRef.current?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-sf-accent focus:text-white focus:text-sm focus:font-semibold">
         {t('Aller au contenu')}

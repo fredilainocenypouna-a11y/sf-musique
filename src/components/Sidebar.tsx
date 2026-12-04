@@ -103,6 +103,7 @@ export const Sidebar: React.FC = () => {
             : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-sf-raised hover:text-slate-900 dark:hover:text-white'
         }`}
       >
+        {active && !compact && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-white/85" aria-hidden="true" />}
         <Icon className="w-[18px] h-[18px] shrink-0" />
         {!compact && <span className="truncate">{t(label)}</span>}
         {badge ? (

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Award, Mic2, Pause, Play, RotateCcw, SkipBack, SkipForward, SlidersHorizontal, Trash2, Trophy, X, Check, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Award, Mic2, Pause, Play, RotateCcw, SkipBack, SkipForward, SlidersHorizontal, Trash2, Trophy, X, Check, AlertTriangle, Maximize, Minimize } from 'lucide-react';
+import { activeWordIndex, wordTimings } from '../utils/karaokeWords';
 import { usePlayer } from '../context/PlayerContext';
 import { fetchOnlineLyrics } from '../services/lyricsOnline';
 import { saveCustomLyrics } from '../services/db';
@@ -123,6 +124,7 @@ export const KaraokeModal: React.FC<KaraokeModalProps> = ({ onClose, onOpenNowPl
   const [syncOffset, setSyncOffset] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [showBoard, setShowBoard] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [board, setBoard] = useState<ContestScoreEntry[]>(() => getContestLeaderboard());
 
   // ----- temps de lecture -----
@@ -256,6 +258,22 @@ export const KaraokeModal: React.FC<KaraokeModalProps> = ({ onClose, onOpenNowPl
   }, []);
 
   useEffect(() => () => stopMic(), [stopMic]);
+
+  // Plein écran natif : la fenêtre garde ses contrôles, la scène prend tout l'espace.
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onChange);
+    onChange();
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+  const toggleFullscreen = useCallback(() => {
+    try {
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else void document.documentElement.requestFullscreen?.();
+    } catch {
+      // navigateur sans API plein écran : sans conséquence
+    }
+  }, []);
 
   const refreshDevices = useCallback(async () => {
     const list = await listMicrophones();
@@ -405,7 +423,13 @@ export const KaraokeModal: React.FC<KaraokeModalProps> = ({ onClose, onOpenNowPl
   const readLevel = useCallback(() => levelRef.current, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col text-white select-none" style={{ background: th.bg }} role="dialog" aria-label={t('Mode Karaoké')}>
+    <div className="fixed inset-0 z-50 flex flex-col text-white select-none overflow-hidden" style={{ background: th.bg }} role="dialog" aria-label={t('Mode Karaoké')}>
+      {/* Fond illustré : la pochette du titre, très floutée, pour une ambiance propre au morceau */}
+      <div className="sf-karaoke-backdrop" aria-hidden="true">
+        {currentTrack?.thumbnail && <img src={currentTrack.thumbnail} alt="" referrerPolicy="no-referrer" />}
+        <div className="sf-karaoke-shade" />
+      </div>
+      <div className="relative flex flex-col flex-1 min-h-0">
       {/* Barre du haut : fine pour laisser la place aux paroles */}
       <header className="h-14 shrink-0 flex items-center gap-3 px-4 border-b border-white/10">
         <button
@@ -479,6 +503,14 @@ export const KaraokeModal: React.FC<KaraokeModalProps> = ({ onClose, onOpenNowPl
             </div>
           )}
         </div>
+        <button
+          onClick={toggleFullscreen}
+          className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10"
+          aria-label={isFullscreen ? t('Quitter le plein écran') : t('Plein écran')}
+          title={isFullscreen ? t('Quitter le plein écran') : t('Plein écran')}
+        >
+          {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+        </button>
         <button onClick={() => { stopMic(); onClose(); }} className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10" aria-label={t('Fermer le karaoké')}>
           <X className="w-5 h-5" />
         </button>
@@ -520,7 +552,39 @@ export const KaraokeModal: React.FC<KaraokeModalProps> = ({ onClose, onOpenNowPl
                   }}
                   aria-current={isActive ? 'true' : undefined}
                 >
-                  {line.text || '♪'}
+                  {isActive && line.text ? (
+                    (() => {
+                      const end = lyrics[i + 1]?.time ?? Math.max(line.time + 4, durationRef.current || 0);
+                      const words = wordTimings(line.text, line.time, Math.max(line.time + 0.6, end));
+                      const wi = activeWordIndex(words, effective);
+                      return (
+                        <span className="inline-flex flex-wrap justify-center gap-x-[0.3em] gap-y-1">
+                          {words.length > 0
+                            ? words.map((w, k) => {
+                                const sung = k <= wi;
+                                const current = k === wi;
+                                return (
+                                  <span
+                                    key={`${k}-${w.text}`}
+                                    className="sf-kword"
+                                    style={{
+                                      color: current ? th.active : sung ? '#e2e8f0' : 'rgba(203,213,225,0.42)',
+                                      textShadow: current ? `0 0 26px ${th.glow}` : 'none',
+                                      transform: current ? 'scale(1.05)' : 'scale(1)',
+                                      fontWeight: current ? 900 : 700,
+                                    }}
+                                  >
+                                    {w.text}
+                                  </span>
+                                );
+                              })
+                            : line.text}
+                        </span>
+                      );
+                    })()
+                  ) : (
+                    line.text || '♪'
+                  )}
                   {line.translation && <div className="mt-1 text-[0.45em] font-normal italic text-slate-400">{line.translation}</div>}
                 </div>
               );
@@ -686,6 +750,7 @@ export const KaraokeModal: React.FC<KaraokeModalProps> = ({ onClose, onOpenNowPl
           </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 };

@@ -1,7 +1,7 @@
 {
   "name": "sf-musique",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000",
@@ -141,6 +141,7 @@
     ],
     "files": [
       "main.cjs",
+      "linux-integration.cjs",
       "preload.cjs",
       "library.cjs",
       "podcasts.cjs",
@@ -173,6 +174,8 @@
       "node_modules/@ffmpeg-installer/**"
     ],
     "deb": {
+      "afterInstall": "build/linux/after-install.sh",
+      "afterRemove": "build/linux/after-remove.sh",
       "depends": [
         "libgtk-3-0t64 | libgtk-3-0",
         "libnotify4",
@@ -188,6 +191,21 @@
       ]
     },
     "linux": {
+      "desktop": {
+        "Icon": "sfmusique",
+        "MimeType": "audio/mpeg;audio/mp4;audio/x-wav;audio/flac;audio/ogg;video/mp4;",
+        "Categories": "AudioVideo;Audio;Player;"
+      },
+      "extraResources": [
+        {
+          "from": "build/icons/sfmusique",
+          "to": "linux-icons"
+        },
+        {
+          "from": "build/icons/app",
+          "to": "linux-app-icon"
+        }
+      ],
       "target": [
         {
           "target": "deb",

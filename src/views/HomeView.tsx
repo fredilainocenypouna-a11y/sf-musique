@@ -11,6 +11,8 @@ import { formatTime } from '../utils/lyrics';
 import { Play, Pause, Heart, Plus, Clock, Shuffle, Sparkles, ChevronRight, Mic, Activity } from 'lucide-react';
 import { MediaImage } from '../components/MediaImage';
 import { AddToPlaylistButton } from '../components/AddToPlaylistButton';
+import { useSeasonalEvent } from '../components/SeasonalExperience';
+import { cachedPalette, extractPalette, fallbackPalette } from '../services/colorPalette';
 
 const TREND_KEY = 'sf_home_trending_v1';
 const TREND_TTL = 3 * 60 * 60 * 1000;
@@ -99,6 +101,31 @@ export const HomeView: React.FC = () => {
   const idx = slides.length ? heroIdx % slides.length : 0;
   const slide = slides[idx];
   const slideTracks = useMemo(() => slides.map((s) => s.track), [slides]);
+  const season = useSeasonalEvent();
+
+  // Fond « héros » : les deux couleurs dominantes de la pochette, avec une teinte
+  // de secours stable si l'image distante n'autorise pas la lecture canvas.
+  const [heroColors, setHeroColors] = useState<[string, string]>(() => {
+    const src = slides[0]?.track.thumbnail;
+    return (src && cachedPalette(src)) || fallbackPalette(slides[0]?.track.title || 'sf-musique');
+  });
+  useEffect(() => {
+    const src = slide?.track.thumbnail;
+    if (!src) return;
+    const known = cachedPalette(src);
+    if (known) {
+      setHeroColors(known);
+      return;
+    }
+    setHeroColors(fallbackPalette(slide?.track.title || src));
+    let alive = true;
+    extractPalette(src).then((colors) => {
+      if (alive && colors) setHeroColors(colors);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [slide?.track.thumbnail, slide?.track.title]);
 
   const stats = useMemo(() => {
     const d = getStats();
@@ -142,9 +169,16 @@ export const HomeView: React.FC = () => {
 
       {/* À la une : défile tout seul, s'arrête quand la souris est dessus */}
       {slide && (
-        <section className="sf-hero relative overflow-hidden rounded-3xl bg-sf-bg min-h-[270px] text-white sf-rise" style={{ ['--i' as any]: 1 }} aria-label={tr("À la une")}>
+        <section
+          className="sf-hero relative overflow-hidden rounded-3xl min-h-[270px] text-white sf-rise border border-white/10"
+          style={{
+            ['--i' as any]: 1,
+            backgroundImage: `linear-gradient(118deg, ${heroColors[0]} 0%, ${heroColors[1]} 52%, #06080f 100%)`,
+          }}
+          aria-label={tr("À la une")}
+        >
           <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-            <div className="absolute inset-0 blur-3xl sf-drift">
+            <div className="absolute inset-0 blur-3xl sf-drift opacity-70">
               {slides.map((s, i) => (
                 <img
                   key={s.track.id}
@@ -155,7 +189,9 @@ export const HomeView: React.FC = () => {
                 />
               ))}
             </div>
-            <div className="absolute inset-0 bg-gradient-to-r from-sf-bg/90 via-sf-bg/60 to-sf-bg/25" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-black/10" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+            {season && <div className="sf-season-texture" />}
           </div>
 
           <div className="relative flex flex-col sm:flex-row items-start sm:items-center gap-6 p-6 sm:p-8 min-h-[270px]">
@@ -164,9 +200,10 @@ export const HomeView: React.FC = () => {
             </div>
 
             <div key={`t-${slide.track.id}`} className="sf-rise min-w-0 flex-1 space-y-3" style={{ ['--i' as any]: 1 }}>
-              <p className="text-xs font-semibold text-sf-accent-soft flex items-center gap-2">
+              <p className="text-xs font-semibold text-white/85 flex items-center gap-2 uppercase tracking-[0.14em]">
                 {heroThis ? <Equalizer paused={!isPlaying} /> : <Sparkles className="w-3.5 h-3.5" />}
                 {heroThis ? (isPlaying ? tr("En lecture") : tr("En pause")) : tr(slide.label)}
+                {season && <span className="ml-1 normal-case tracking-normal text-[11px] px-2 py-0.5 rounded-full bg-white/12 border border-white/15">{season.icon} {season.name}</span>}
               </p>
               <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight line-clamp-2">{slide.track.title}</h2>
               <p className="text-sm text-white/70 truncate">{slide.track.artist}</p>

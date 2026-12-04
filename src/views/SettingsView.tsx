@@ -38,14 +38,18 @@ import { DuplicateReviewModal } from '../components/DuplicateReviewModal';
 import { AlarmModal } from '../components/AlarmModal';
 import { RemotePairingModal } from '../components/RemotePairingModal';
 import { prepareBackupPayload, mergePlaylistsNoDuplicates } from '../services/autoBackup';
-import { loadSeasonalPrefs, saveSeasonalPrefs, SeasonalPrefs } from '../services/seasonal';
-import { Sparkles, Globe2, CalendarDays } from 'lucide-react';
+import { loadSeasonalPrefs, saveSeasonalPrefs, SeasonalPrefs, MANUAL_SEASONS } from '../services/seasonal';
+import { ACCENTS, AccentId, loadAccentPref, saveAccentPref, resolveAccent } from '../services/theme';
+import { Sparkles, Globe2, CalendarDays, Palette } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
   const { settings, updateSettings, favorites, recentTracks, playlists, importPlaylists, setActiveView, currentTrack } = usePlayer();
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
   const [seasonal, setSeasonal] = useState<SeasonalPrefs>(loadSeasonalPrefs);
   const updateSeasonal = (patch: Partial<SeasonalPrefs>) => setSeasonal(prev => { const next = { ...prev, ...patch }; saveSeasonalPrefs(next); return next; });
+  const [accent, setAccent] = useState(loadAccentPref);
+  const updateAccent = (patch: Partial<typeof accent>) => setAccent(prev => { const next = { ...prev, ...patch }; saveAccentPref(next); return next; });
+  const activePalette = resolveAccent(accent);
 
   const [ytKey, setYtKey] = useState(settings.youtubeApiKey === DEFAULT_KEYS.youtube ? '' : settings.youtubeApiKey);
   const [jamKey, setJamKey] = useState(settings.jamendoClientId === DEFAULT_KEYS.jamendo ? '' : settings.jamendoClientId);
@@ -285,8 +289,13 @@ export const SettingsView: React.FC = () => {
       {/* SF Seasonal Experience V8 */}
       <section className="p-6 bg-white dark:bg-sf-surface rounded-2xl border border-slate-200/80 dark:border-sf-border space-y-4 shadow-xs">
         <div className="flex items-center gap-2"><Sparkles className="w-5 h-5 text-amber-400"/><h2 className="text-base font-bold text-slate-900 dark:text-sf-text">SF Seasonal Experience</h2><span className="text-[10px] px-2 py-1 rounded-full bg-emerald-500/10 text-emerald-500 font-bold">V8</span></div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">Habillage automatique de SF-Musique selon les saisons, les fêtes et les événements culturels de votre région.</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Habillage discret de SF-Musique selon les saisons, les fêtes et les événements culturels de votre région : une ligne colorée, une texture légère et une vignette. La couleur d'accent choisie reste intacte.</p>
         <label className="flex items-center justify-between gap-3 text-sm"><span className="font-semibold">Activer les thèmes saisonniers</span><input type="checkbox" checked={seasonal.enabled} onChange={e=>updateSeasonal({enabled:e.target.checked})} className="w-5 h-5 accent-blue-600"/></label>
+        <label className="block text-xs text-slate-500">Habillage saisonnier
+          <select value={seasonal.holiday} onChange={e=>updateSeasonal({holiday: e.target.value as SeasonalPrefs['holiday']})} className="mt-1 w-full rounded-xl border border-slate-200 dark:border-sf-border bg-slate-50 dark:bg-sf-bg p-3 text-sm text-slate-900 dark:text-white">
+            {MANUAL_SEASONS.map(s => <option key={s.id} value={s.id}>{tr(s.label)} — {tr(s.hint)}</option>)}
+          </select>
+        </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="text-xs text-slate-500">Détection des événements<select value={seasonal.regionMode} onChange={e=>updateSeasonal({regionMode:e.target.value as SeasonalPrefs['regionMode']})} className="mt-1 w-full rounded-xl border border-slate-200 dark:border-sf-border bg-slate-50 dark:bg-sf-bg p-3 text-sm text-slate-900 dark:text-white"><option value="regional">Automatique selon ma région</option><option value="international">Événements internationaux</option><option value="manual">Sélection manuelle</option></select></label>
           <label className="text-xs text-slate-500">Pays (remplace la détection automatique)<select value={seasonal.country} onChange={e=>updateSeasonal({country:e.target.value})} className="mt-1 w-full rounded-xl border border-slate-200 dark:border-sf-border bg-slate-50 dark:bg-sf-bg p-3 text-sm text-slate-900 dark:text-white"><option value="">Détection automatique du pays</option>{[['CG','Congo'],['CD','RD Congo'],['SN','Sénégal'],['CI',"Côte d’Ivoire"],['CM','Cameroun'],['GA','Gabon'],['FR','France'],['IN','Inde'],['PK','Pakistan'],['BD','Bangladesh'],['ID','Indonésie'],['MY','Malaisie'],['SA','Arabie saoudite'],['AE','Émirats arabes unis'],['US','États-Unis'],['GB','Royaume-Uni'],['BR','Brésil'],['NG','Nigeria']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
@@ -296,7 +305,6 @@ export const SettingsView: React.FC = () => {
           <label className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-sf-bg p-3"><span>Logo et écran de démarrage</span><input type="checkbox" checked={seasonal.logo} onChange={e=>updateSeasonal({logo:e.target.checked})} className="w-5 h-5 accent-blue-600"/></label>
           <label className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-sf-bg p-3"><span>Animations festives</span><input type="checkbox" checked={seasonal.animations} onChange={e=>updateSeasonal({animations:e.target.checked})} className="w-5 h-5 accent-blue-600"/></label>
           <label className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-sf-bg p-3"><span>Fêtes religieuses et culturelles</span><input type="checkbox" checked={seasonal.religious} onChange={e=>updateSeasonal({religious:e.target.checked})} className="w-5 h-5 accent-blue-600"/></label>
-          <label className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-sf-bg p-3"><span>Interface immersive</span><input type="checkbox" checked={seasonal.immersive} onChange={e=>updateSeasonal({immersive:e.target.checked})} className="w-5 h-5 accent-blue-600"/></label>
         </div>
         <p className="text-[11px] text-slate-400 flex items-center gap-2"><Globe2 className="w-4 h-4"/> Les fêtes mobiles (calendriers lunaire et religieux) restent indicatives et devront être confirmées selon les annonces locales.</p>
       </section>
@@ -338,6 +346,58 @@ export const SettingsView: React.FC = () => {
               </button>
             );
           })}
+        </div>
+
+        {/* Couleur d'accent : une seule teinte change, tout le reste garde son équilibre */}
+        <div className="pt-4 mt-1 border-t border-slate-200 dark:border-sf-border space-y-3">
+          <div className="flex items-center gap-2">
+            <Palette className="w-4 h-4 text-sf-accent-2" />
+            <h3 className="text-xs font-bold text-slate-900 dark:text-sf-text">{tr("Couleur d'accent")}</h3>
+            <span className="text-[11px] text-slate-400">{tr("S'applique immédiatement à toute l'interface.")}</span>
+          </div>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={tr("Palette d'accent")}>
+            {ACCENTS.map((a) => (
+              <button
+                key={a.id}
+                role="radio"
+                aria-checked={accent.id === a.id}
+                onClick={() => updateAccent({ id: a.id })}
+                title={tr(a.label)}
+                className={`group flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
+                  accent.id === a.id
+                    ? 'border-slate-900/15 dark:border-white/25 bg-slate-100 dark:bg-sf-raised text-slate-900 dark:text-white'
+                    : 'border-slate-200 dark:border-sf-border text-slate-600 dark:text-slate-300 hover:border-sf-accent/50'
+                }`}
+              >
+                <span
+                  className="w-5 h-5 rounded-full shadow-inner ring-1 ring-black/10"
+                  style={{ backgroundImage: `linear-gradient(135deg, ${a.accent}, ${a.accent2})` }}
+                />
+                {tr(a.label)}
+              </button>
+            ))}
+            <label
+              className={`flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border text-xs font-semibold cursor-pointer ${
+                accent.id === 'custom'
+                  ? 'border-slate-900/15 dark:border-white/25 bg-slate-100 dark:bg-sf-raised text-slate-900 dark:text-white'
+                  : 'border-slate-200 dark:border-sf-border text-slate-600 dark:text-slate-300 hover:border-sf-accent/50'
+              }`}
+            >
+              <input
+                type="color"
+                value={accent.custom}
+                onChange={(e) => updateAccent({ id: 'custom', custom: e.target.value })}
+                onFocus={() => updateAccent({ id: 'custom' })}
+                className="w-5 h-5 rounded-full overflow-hidden bg-transparent border-0 p-0 cursor-pointer"
+                aria-label={tr("Couleur personnalisée")}
+              />
+              {tr("Personnalisée")}
+            </label>
+          </div>
+          <div className="flex items-center gap-3 text-[11px] text-slate-400">
+            <span className="h-1.5 flex-1 rounded-full" style={{ backgroundImage: `linear-gradient(90deg, ${activePalette.deep}, ${activePalette.accent}, ${activePalette.accent2})` }} />
+            <span>{activePalette.accent.toUpperCase()}</span>
+          </div>
         </div>
       </section>
 

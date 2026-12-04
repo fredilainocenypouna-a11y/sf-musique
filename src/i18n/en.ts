@@ -1221,6 +1221,16 @@ export const EN: Record<string, string> = {
   "Nom de l'artiste": "Artist name",
   "Nom de l'album": "Album name",
   "Genre musical": "Music genre",
-  "Enregistrement…": "Saving…"
+  "Enregistrement…": "Saving…",
+
+  // Thème, palettes et karaoké plein écran
+  "Quitter le plein écran": "Exit full screen",
+  "Couleur d'accent": "Accent colour",
+  "S'applique immédiatement à toute l'interface.": "Applies to the whole interface immediately.",
+  "Palette d'accent": "Accent palette",
+  "Couleur personnalisée": "Custom colour",
+  "Personnalisée": "Custom",
+  "Flux gratuits édités par leurs ayants droit, testés et classés Sport": "Free streams published by their rights holders, tested and filed under Sport",
+  "Sport vérifié": "Verified sport"
 };
 

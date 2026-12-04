@@ -32,6 +32,8 @@ import { PlaybackRateButton } from './PlaybackRateButton';
 import { EqualizerButton } from './EqualizerButton';
 import { PlaybackProgress, PlaybackClock } from './PlaybackProgress';
 import { LegalSourceModal } from './LegalSourceModal';
+import { Visualizer } from './Visualizer';
+import { isGraphAttached, fxSupported } from '../services/audioFx';
 
 export const PlayerBar: React.FC = () => {
   const {
@@ -89,7 +91,10 @@ export const PlayerBar: React.FC = () => {
 
   return (
     <>
-    <footer data-sf-playerbar="true" className="fixed bottom-2 md:bottom-3 left-2 right-2 md:left-[calc(var(--sf-sidebar-w)+0.75rem)] md:right-3 h-20 sf-glass rounded-2xl border border-slate-200/80 dark:border-sf-border shadow-[0_12px_40px_-12px_rgba(0,0,0,0.45)] z-40 px-4 md:px-6 flex flex-col justify-center select-none transition-[left,colors] duration-300">
+    <footer data-sf-playerbar="true" className="fixed bottom-2 md:bottom-3 left-2 right-2 md:left-[calc(var(--sf-sidebar-w)+0.75rem)] md:right-3 h-[84px] sf-glass rounded-2xl border border-slate-200/80 dark:border-sf-border shadow-[0_18px_50px_-18px_rgba(0,0,0,0.55)] z-40 px-4 md:px-6 flex flex-col justify-center select-none transition-[left,colors] duration-300">
+      <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className="sf-player-halo" />
+      </div>
       {/* Auto Fallback & Error Toast Notice */}
       <div
         className={`absolute -top-10 left-4 right-4 md:left-1/2 md:-translate-x-1/2 md:w-auto max-w-xl bg-white/95 dark:bg-sf-sunken/95 text-slate-800 dark:text-sf-text border border-sf-accent/30 text-xs px-3 py-1.5 rounded-lg flex items-center justify-between gap-3 shadow-lg backdrop-blur-md transition-opacity duration-200 z-50 ${
@@ -143,16 +148,21 @@ export const PlayerBar: React.FC = () => {
               setIsLyricsOpen(false);
               setIsNowPlayingOpen(!isNowPlayingOpen);
             }}
-            className="shrink-0 rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+            className="shrink-0 rounded-xl cursor-pointer hover:opacity-90 transition-opacity relative group/cover"
             title={tr("Ouvrir l'écran En lecture")}
             aria-label={tr("Ouvrir l'écran En lecture")}
           >
             <MediaImage
               src={currentTrack?.thumbnail}
               alt={currentTrack?.title || 'Miniature'}
-              className="w-12 h-12 rounded-lg object-cover shadow-xs shrink-0 border border-transparent dark:border-sf-border"
+              className="w-14 h-14 rounded-xl object-cover shadow-lg shrink-0 border border-transparent dark:border-white/10 transition-transform duration-300 group-hover/cover:scale-[1.03]"
               iconSize="sm"
             />
+            {isPlaying && (
+              <span className="absolute -bottom-1 -right-1 px-1 py-0.5 rounded-md bg-sf-bg/90 border border-sf-accent/50 text-sf-accent-2" aria-hidden="true">
+                <span className="sf-eq inline-flex items-end gap-[2px] h-2.5"><span /><span /><span /></span>
+              </span>
+            )}
           </button>
 
           <div className="min-w-0 flex-1 cursor-pointer" onClick={() => {
@@ -167,6 +177,17 @@ export const PlayerBar: React.FC = () => {
               {currentTrack?.artist || tr("Sélectionnez un morceau")}
             </p>
           </div>
+
+          {currentTrack && (
+            <div className="hidden xl:block w-12 h-7 opacity-80 pointer-events-none shrink-0" aria-hidden="true">
+              <Visualizer
+                playing={isPlaying}
+                style="bars"
+                decorative={!fxSupported() || !isGraphAttached()}
+                className="w-full h-full"
+              />
+            </div>
+          )}
 
           {currentTrack && (
             <div className="flex items-center gap-1 shrink-0">

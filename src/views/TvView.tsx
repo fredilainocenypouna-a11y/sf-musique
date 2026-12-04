@@ -42,11 +42,12 @@ import {
   resolveHandle,
   watchUrl,
 } from '../services/ytLive';
+import { SPORT_CHANNELS } from '../services/tvSports';
 import { appendDigit } from '../services/shortcuts';
 import { hasYoutubeKey } from '../services/youtubeKeys';
 import { t, t as tr } from '../i18n';
 
-type Source = { kind: 'favs' } | { kind: 'countries' | 'categories'; id: string } | { kind: 'list'; id: string };
+type Source = { kind: 'favs' } | { kind: 'sports' } | { kind: 'countries' | 'categories'; id: string } | { kind: 'list'; id: string };
 const PAGE = 120;
 const field =
   'px-3 py-2 bg-white dark:bg-sf-bg border border-slate-200 dark:border-sf-border rounded-xl text-sm text-slate-800 dark:text-sf-text focus:outline-none focus:border-sf-accent select-text';
@@ -222,6 +223,13 @@ export const TvView: React.FC = () => {
     if (source.kind === 'favs') {
       setChannels(favs);
       setListError('');
+      return;
+    }
+    // Liste vérifiée : aucun chargement réseau, aucun flux piraté.
+    if (source.kind === 'sports') {
+      setChannels(SPORT_CHANNELS);
+      setListError('');
+      setLoading(false);
       return;
     }
     let url: string | null = null;
@@ -591,6 +599,13 @@ export const TvView: React.FC = () => {
       <div className="space-y-3">
         <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={tr("Sources de chaînes")}>
           <button className={chip(source.kind === 'favs')} onClick={() => setSource({ kind: 'favs' })}>★ {tr("Favoris")} ({favs.length})</button>
+          <button
+            className={chip(source.kind === 'sports')}
+            onClick={() => setSource({ kind: 'sports' })}
+            title={tr("Flux gratuits édités par leurs ayants droit, testés et classés Sport")}
+          >
+            ⚽ {tr("Sport vérifié")} ({SPORT_CHANNELS.length})
+          </button>
           {lists.map((l) => (
             <span key={l.id} className="inline-flex items-center">
               <button className={chip(source.kind === 'list' && source.id === l.id)} onClick={() => setSource({ kind: 'list', id: l.id })}>{l.name}</button>

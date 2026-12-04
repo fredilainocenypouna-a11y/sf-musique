@@ -232,7 +232,26 @@ else {
   });
   app.on("open-file", (e, p) => { e.preventDefault(); sendOpenFile(p); });
 app.whenReady().then(async () => {
+  // Retour arrière explicite : remet le thème d'icônes précédent puis quitte.
+  if (process.platform === "linux" && process.argv.includes("--restore-icon-theme")) {
+    try {
+      require("./linux-integration.cjs").restore();
+    } catch (error) {
+      console.warn("Restauration du thème impossible :", error && error.message);
+    }
+    app.quit();
+    return;
+  }
   await createWindow();
+  // Icône, fichier .desktop et associations de types MIME (Linux uniquement).
+  // Sans privilèges, idempotent ; une erreur ici ne doit pas bloquer le démarrage.
+  if (process.platform === "linux" && app.isPackaged) {
+    try {
+      require("./linux-integration.cjs").install({ version: app.getVersion() });
+    } catch (error) {
+      console.warn("Intégration au bureau indisponible :", error && error.message);
+    }
+  }
   // Fichiers passés en argument au démarrage (Windows/Linux) ou en attente (macOS)
   collectAudioFiles(process.argv).forEach(sendOpenFile);
   while (pendingOpenFiles.length) sendOpenFile(pendingOpenFiles.shift());
