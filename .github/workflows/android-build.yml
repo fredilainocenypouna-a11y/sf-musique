@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Tag de la release (ex: v3.2.0)'
         required: false
-        default: 'v3.2.1'
+        default: 'v3.2.2'
   push:
     tags:
       - 'v*'
@@ -65,7 +65,7 @@ jobs:
       - name: Create public release and upload APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || 'v3.2.1' }}
+          tag_name: ${{ github.event.inputs.tag || 'v3.2.2' }}
           name: SF Musique ${{ github.event.inputs.tag || github.ref_name }} (Android)
           files: ${{ steps.apk.outputs.path }}
           draft: false
