@@ -411,16 +411,9 @@ export const SettingsView: React.FC = () => {
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            {/* Auto Fallback Toggle */}
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-600 dark:text-slate-300">
-              <input
-                type="checkbox"
-                checked={settings.autoFallbackOnError}
-                onChange={(e) => updateSettings({ autoFallbackOnError: e.target.checked })}
-                className="rounded accent-sf-accent-2"
-              />
-              <span>{tr("Remplacement intelligent automatique si une vidéo YouTube est restreinte (Code 150)")}</span>
-            </label>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md">
+              {tr("Si une vidéo YouTube est restreinte, SF Musique ne remplace jamais ton titre : utilise « Ouvrir sur YouTube » dans la barre de lecture.")}
+            </p>
 
             <button
               type="submit"

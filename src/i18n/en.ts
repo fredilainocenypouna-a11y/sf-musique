@@ -174,6 +174,7 @@ export const EN: Record<string, string> = {
   "Le lien de cette vidéo n'est pas valide.": "This video's link isn't valid.",
   "YouTube n'a pas pu lire cette vidéo (code {code}). Tu peux l'ouvrir sur YouTube.": "YouTube couldn't play this video (code {code}). You can open it on YouTube.",
   "Ouvrir sur YouTube": "Open on YouTube",
+  "Si une vidéo YouTube est restreinte, SF Musique ne remplace jamais ton titre : utilise « Ouvrir sur YouTube » dans la barre de lecture.": "If a YouTube video is restricted, SF Musique never replaces your track: use “Open on YouTube” in the playback bar.",
   "Épisode suivant": "Next episode",
   "Le micro n'est pas disponible dans cet environnement.": "The microphone isn't available in this environment.",
   "L'accès au micro est refusé. Autorise-le dans les réglages de confidentialité de Windows (Microphone), puis réessaie.": "Microphone access is denied. Allow it in the Windows privacy settings (Microphone), then try again.",

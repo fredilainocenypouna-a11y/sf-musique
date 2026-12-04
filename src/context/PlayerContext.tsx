@@ -19,7 +19,6 @@ import {
   setAppData,
   getCustomLyrics,
 } from '../services/db';
-import { findAlternativeTrack } from '../services/api';
 import { parseLRC } from '../utils/lyrics';
 
 interface PlayerContextType {
@@ -107,17 +106,15 @@ const DEFAULT_SUBTITLES: SubtitleSettings = {
 };
 
 const withDefaults = (s: AppSettings): AppSettings => {
-  // Migration one-shot : le basculement automatique remplaçait le morceau écouté par une
-  // « version alternative » différente, ce qui empêchait d'écouter le son demandé.
-  // On le désactive pour les configurations existantes (settingsVersion < 1).
-  const migratedAutoFallback = (s.settingsVersion ?? 0) < 1 ? false : s.autoFallbackOnError;
   return {
     ...s,
     youtubeApiKey: s.youtubeApiKey || DEFAULT_KEYS.youtube,
     jamendoClientId: s.jamendoClientId || DEFAULT_KEYS.jamendo,
     // les réglages enregistrés par une ancienne version n'ont pas les nouveaux champs des sous-titres
     subtitles: { ...DEFAULT_SUBTITLES, ...(s.subtitles || {}) },
-    autoFallbackOnError: migratedAutoFallback,
+    // Le basculement automatique vers une « version alternative » est définitivement
+    // désactivé : il remplaçait le titre choisi et empêchait d'écouter le son demandé.
+    autoFallbackOnError: false,
     settingsVersion: Math.max(s.settingsVersion ?? 0, 1),
   };
 };
@@ -191,9 +188,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const ytPlayerRef = useRef<any>(null);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
   const currentObjectUrlRef = useRef<string | null>(null);
-  // Suivi de la chaîne de secours (évite les boucles sur le même morceau)
   const currentTrackRef = useRef<Track | null>(null);
-  const fallbackChainRef = useRef<{ tried: Set<string>; count: number }>({ tried: new Set(), count: 0 });
 
   currentTrackRef.current = currentTrack;
   playlistsRef.current = playlists;
@@ -315,7 +310,6 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const playTrack = useCallback(
     async (track: Track, newQueue?: Track[], index?: number, isFallback?: boolean) => {
       if (!isFallback) {
-        fallbackChainRef.current = { tried: new Set(), count: 0 };
         setLastError(null);
       }
       let targetTrack = { ...track };
@@ -973,37 +967,13 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return;
       }
 
-      const chain = fallbackChainRef.current;
-      chain.tried.add(failed.id);
-      if (failed.youtubeId) chain.tried.add(failed.youtubeId);
-      chain.count += 1;
-
-      // Secours automatique : 3 essais maximum, jamais deux fois la même vidéo
-      if (settings.autoFallbackOnError && chain.count <= 3) {
-        try {
-          const alternative = await findAlternativeTrack(failed, settings.youtubeApiKey, Array.from(chain.tried));
-          if (alternative && !chain.tried.has(alternative.id)) {
-            setLastError(`Basculement automatique vers version alternative : « ${alternative.title} »`);
-            setTimeout(() => {
-              playTrack(alternative, undefined, undefined, true);
-            }, 1200);
-            return;
-          }
-        } catch (e) {
-          console.warn('Auto fallback failed:', e);
-        }
-      }
-
-      // Plus d'alternative : morceau suivant de la file, sinon on s'arrête proprement
+      // Aucun basculement vers une « version alternative » : on conserve toujours le
+      // titre choisi par l'utilisateur. Si YouTube refuse l'intégration, on explique
+      // pourquoi et on s'arrête, sans changer de piste tout seul.
       setIsPlaying(false);
-      if (queue.length > 1) {
-        setLastError(errorMsg + ' Passage au morceau suivant…');
-        setTimeout(() => nextTrack(), 2000);
-      } else {
-        setLastError(errorMsg + tr(" Essaie « Ouvrir sur YouTube » ou un autre titre."));
-      }
+      setLastError(errorMsg + tr(" Essaie « Ouvrir sur YouTube » ou un autre titre."));
     },
-    [settings.autoFallbackOnError, settings.youtubeApiKey, playTrack, queue.length, nextTrack]
+    []
   );
 
   const contextValue = useMemo(
