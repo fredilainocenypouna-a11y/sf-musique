@@ -40,6 +40,18 @@ contextBridge.exposeInMainWorld("sf", {
     location: () => ipcRenderer.invoke("downloads:location"),
     onUpdate: (f) => { const h = (e, d) => f(d); ipcRenderer.on("downloads:update", h); return () => ipcRenderer.removeListener("downloads:update", h); }
   },
+  ytdl: {
+    list: () => ipcRenderer.invoke("ytdl:list"),
+    start: (url, label) => ipcRenderer.invoke("ytdl:start", url, label),
+    cancel: (id) => ipcRenderer.invoke("ytdl:cancel", id),
+    remove: (id) => ipcRenderer.invoke("ytdl:remove", id),
+    storage: () => ipcRenderer.invoke("ytdl:storage"),
+    onUpdate: (f) => {
+      const h = (e, d) => f(d);
+      ipcRenderer.on("ytdl:update", h);
+      return () => ipcRenderer.removeListener("ytdl:update", h);
+    }
+  },
   updates: {
     info: () => ipcRenderer.invoke("update:info"),
     check: () => ipcRenderer.invoke("update:check"),

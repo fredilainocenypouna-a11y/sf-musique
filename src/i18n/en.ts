@@ -1231,6 +1231,19 @@ export const EN: Record<string, string> = {
   "Couleur personnalisée": "Custom colour",
   "Personnalisée": "Custom",
   "Flux gratuits édités par leurs ayants droit, testés et classés Sport": "Free streams published by their rights holders, tested and filed under Sport",
-  "Sport vérifié": "Verified sport"
+  "Sport vérifié": "Verified sport",
+  "Vidéos YouTube dans l’application": "YouTube videos in the app",
+  "Le téléchargement YouTube n’est disponible que dans l’application Windows.": "YouTube downloads are only available in the Windows app.",
+  "Le fichier est enregistré dans les données privées de SF Musique (jamais dans le dossier Téléchargements) et apparaît dans l’onglet Vidéos, lisible hors connexion.": "The file is saved in SF Musique's private data (never in the Downloads folder) and shows up in the Videos tab, playable offline.",
+  "Lien de la vidéo YouTube": "YouTube video link",
+  "Télécharger dans l’application": "Download into the app",
+  "Télécharge uniquement des vidéos que tu as le droit de conserver (tes propres publications, contenus libres ou dont tu détiens les droits).": "Only download videos you are allowed to keep (your own uploads, free content, or content you own the rights to).",
+  "Saisis un lien YouTube valide.": "Enter a valid YouTube link.",
+  "Impossible de démarrer le téléchargement.": "Couldn't start the download.",
+  "Dans l’application": "In the app",
+  "Assemblage audio et vidéo…": "Merging audio and video…",
+  "Ouvrir dans Vidéos": "Open in Videos",
+  "Supprimer la vidéo téléchargée": "Delete the downloaded video",
+  "vidéo(s)": "video(s)"
 };
 

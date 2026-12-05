@@ -29,6 +29,8 @@ function register(getWin) {
 
 module.exports = {
   register,
+  /** Ajoute un fichier isolé à la vidéothèque (utilisé par les téléchargements YouTube). */
+  addFiles: (list) => get().addFiles(list),
   serve: (req, res) => get().serve(req, res),
   serveProbe: (req, res) => get().serveProbe(req, res),
   serveTranscode: (req, res) => get().serveTranscode(req, res),

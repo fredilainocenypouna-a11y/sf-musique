@@ -79,6 +79,7 @@ const AppContent: React.FC = () => {
     return () => { try { off?.(); } catch {} };
   }, [playTrack, setActiveView]);
   useEffect(() => { const off = (window as any).sf?.downloads?.onUpdate?.((item: any) => window.dispatchEvent(new CustomEvent('sf_download_update', { detail: item }))); return () => off?.(); }, []);
+  useEffect(() => { const off = (window as any).sf?.ytdl?.onUpdate?.((item: any) => window.dispatchEvent(new CustomEvent('sf_ytdl_update', { detail: item }))); return () => off?.(); }, []);
 
   // Veille des nouveaux épisodes de podcasts (tant que l'application est ouverte)
   useEffect(() => {

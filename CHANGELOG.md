@@ -1,5 +1,14 @@
 # Journal des modifications — SF Musique
 
+## 3.2.1 — 5 décembre 2026
+
+Téléchargement YouTube : retour clair quand la vidéo est déjà dans l'application.
+
+- **Doublon signalé** : relancer le téléchargement d'une vidéo déjà présente n'affiche plus une action sans effet. L'application indique « Cette vidéo est déjà dans l'application : rien n'a été retéléchargé », rappelle le nom du fichier existant et propose **Lire la vidéo**, qui ouvre l'onglet Vidéos.
+- **Ligne existante mise en évidence** dans la liste du Centre de téléchargement (bordure verte), pour la retrouver immédiatement.
+- **Fichier disparu** : si l'entrée est marquée terminée mais que son fichier a été supprimé sur le disque, le téléchargement repart sur cette même entrée au lieu d'empiler une seconde ligne identique.
+- Version du paquet Microsoft Store : `3.2.1.0`.
+
 ## 3.2.0 — 4 décembre 2026
 
 Intégration au bureau Linux : icône système SF Musique, fichier `.desktop` complet et associations de fichiers.

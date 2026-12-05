@@ -6,6 +6,7 @@ const library = require("./library.cjs");
 const videolib = require("./videolib.cjs");
 const podcasts = require("./podcasts.cjs");
 const downloads = require("./downloads.cjs");
+const youtubeDownloads = require("./youtube-download.cjs");
 
 // Mises à jour via GitHub Releases. Chargé souplement : une installation locale
 // sans le module ne doit pas empêcher l'application de démarrer.
@@ -175,6 +176,7 @@ async function createWindow() {
   videolib.register(() => win);
   podcasts.register();
   downloads.register(() => win);
+  youtubeDownloads.register(() => win);
   win.setMenuBarVisibility(false);
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
   win.loadURL("http://127.0.0.1:" + port + "/");

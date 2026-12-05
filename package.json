@@ -1,13 +1,16 @@
 {
   "name": "sf-musique",
   "private": true,
-  "version": "3.2.0",
+  "version": "3.2.1",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000",
     "build": "vite build",
     "start": "vite build && electron .",
-    "build:store": "vite build && electron-builder --win appx --x64",
+    "build:icons": "node scripts/windows-store-assets.mjs",
+    "prepare:ytdlp": "node scripts/fetch-ytdlp.mjs",
+    "build:win": "npm run prepare:ytdlp && vite build && electron-builder --win nsis --x64",
+    "build:store": "npm run prepare:ytdlp && npm run build:icons && vite build && electron-builder --win appx --x64",
     "build:linux": "npm run build && electron-builder --linux deb AppImage --x64",
     "build:linux:deb": "npm run build && electron-builder --linux deb --x64",
     "build:linux:appimage": "npm run build && electron-builder --linux AppImage --x64",
@@ -148,10 +151,12 @@
       "library.cjs",
       "podcasts.cjs",
       "downloads.cjs",
+      "youtube-download.cjs",
       "videolib-core.cjs",
       "videolib.cjs",
       "dist/**/*",
       "build/icon.png",
+      "build/icon.ico",
       "package.json",
       "build/icons/**/*"
     ],
@@ -159,6 +164,12 @@
       "icon": "build/icon.ico",
       "target": [
         "appx"
+      ],
+      "extraResources": [
+        {
+          "from": "resources/bin",
+          "to": "bin"
+        }
       ]
     },
     "appx": {
@@ -170,7 +181,12 @@
       "languages": [
         "fr-FR",
         "en-US"
-      ]
+      ],
+      "backgroundColor": "#040D21",
+      "showNameOnTiles": true,
+      "minVersion": "10.0.17763.0",
+      "maxVersionTested": "10.0.22621.0",
+      "artifactName": "SF-Musique-${version}-${arch}.${ext}"
     },
     "asarUnpack": [
       "node_modules/@ffmpeg-installer/**"

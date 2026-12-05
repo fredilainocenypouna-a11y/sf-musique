@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag de la release (ex: v3.2.0)'
+        description: 'Tag de la release (ex: v3.2.4)'
         required: false
-        default: 'v3.2.3'
+        default: 'v3.2.4'
   push:
     tags:
       - 'v*'
@@ -53,10 +53,22 @@ jobs:
           cat "$M"
 
       - name: Generate Android launcher icon
+        # Utilise les icônes officielles de resources/ (même logo que l'application
+        # Windows) : icône classique + icône adaptative (pré-plan + fond).
         run: npx @capacitor/assets generate --android
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Set Android version
+        run: |
+          TAG="${{ github.event.inputs.tag || 'v3.2.4' }}"
+          VERSION="${TAG#v}"
+          CODE=$(node -e "const [a,b,c]=process.argv[1].split('.').map(Number);process.stdout.write(String(a*10000+b*100+(c||0)))" "$VERSION")
+          G=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode $CODE/" "$G"
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" "$G"
+          grep -E "versionCode|versionName" "$G"
 
       - name: Build APK (debug)
         working-directory: android
@@ -65,14 +77,18 @@ jobs:
       - name: Locate APK
         id: apk
         run: |
+          TAG="${{ github.event.inputs.tag || 'v3.2.4' }}"
+          VERSION="${TAG#v}"
           APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
-          echo "path=$APK" >> $GITHUB_OUTPUT
-          echo "name=$(basename $APK)" >> $GITHUB_OUTPUT
+          OUT="SF-Musique-${VERSION}-android.apk"
+          cp "$APK" "$OUT"
+          echo "path=$OUT" >> $GITHUB_OUTPUT
+          echo "name=$OUT" >> $GITHUB_OUTPUT
 
       - name: Create public release and upload APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || 'v3.2.3' }}
+          tag_name: ${{ github.event.inputs.tag || 'v3.2.4' }}
           name: SF Musique ${{ github.event.inputs.tag || github.ref_name }} (Android)
           files: ${{ steps.apk.outputs.path }}
           draft: false

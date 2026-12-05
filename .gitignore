@@ -1,5 +1,9 @@
 node_modules/
-build/
+resources/bin/
+build/*
+!build/icon.png
+!build/icon.ico
+!build/appx/
 dist/
 dist-app/
 coverage/

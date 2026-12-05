@@ -1,9 +1,22 @@
-SF MUSIQUE 3.0.0 (application Windows)
+SF MUSIQUE 3.2.1 (application Windows)
 
 1) npm install
    (si npm bloque Electron : node node_modules\electron\install.js)
 2) npm start               -> teste l'application
-3) npm run build:store     -> (cmd administrateur) dist-app\SF Musique 3.0.0.appx
+3) npm run build:icons     -> génère build\icon.ico et les tuiles du Store (build\appx)
+4) npm run build:store     -> paquet Microsoft Store : dist-app\SF-Musique-3.2.1-x64.appx
+   npm run build:win       -> installeur classique : dist-app\SF Musique Setup 3.2.1.exe
+
+Les deux commandes de construction récupèrent d'abord yt-dlp (npm run prepare:ytdlp),
+l'outil qui permet de télécharger les vidéos YouTube. Les vidéos obtenues sont
+enregistrées dans les données privées de l'application (jamais dans Téléchargements)
+et ajoutées à l'onglet Vidéos.
+
+Le fichier .appx est celui à déposer dans Partner Center (Packages).
+Guide complet de publication : docs\WINDOWS-STORE.md
+
+Identité du paquet (build.appx dans package.json) : elle doit correspondre exactement
+aux valeurs de "Gestion de l'application > Identité de l'application" dans Partner Center.
 
 Cles YouTube / Jamendo : chaque utilisateur les saisit dans le guide de bienvenue ou les Parametres.
 Valeurs par defaut (facultatif) : src\config.ts
